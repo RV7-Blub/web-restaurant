@@ -32,6 +32,7 @@
       <nav class="side-nav" aria-label="Menu admin">
         <button class="side-link active" data-view="ringkasan"><span data-icon="sparkle"></span><span>Ringkasan</span></button>
         <button class="side-link" data-view="pesanan"><span data-icon="bag"></span><span>Pesanan</span><b class="count-badge" id="activeBadge" hidden>0</b></button>
+        <button class="side-link" data-view="riwayat"><span data-icon="clock"></span><span>Riwayat</span></button>
         <button class="side-link" data-view="menu"><span data-icon="store"></span><span>Menu &amp; stok</span></button>
       </nav>
       <div class="side-foot">
@@ -83,7 +84,7 @@
             <div id="payChart"></div>
           </div>
           <div class="panel span-2">
-            <div class="panel-head"><div><h2>Pesanan terbaru</h2></div><button class="link-btn" data-goto="pesanan">Kelola pesanan →</button></div>
+            <div class="panel-head"><div><h2>Pesanan terbaru</h2></div><div><button class="link-btn" data-goto="riwayat">Semua riwayat</button><button class="link-btn" data-goto="pesanan">Kelola pesanan →</button></div></div>
             <div id="recent"></div>
           </div>
         </div>
@@ -93,6 +94,31 @@
       <section class="view" data-view="pesanan" hidden>
         <div class="kanban" id="kanban"></div>
         <details class="cancelled" id="cancelled"></details>
+      </section>
+
+      <!-- RIWAYAT -->
+      <section class="view" data-view="riwayat" hidden>
+        <div class="panel">
+          <div class="hist-tools">
+            <label class="search" for="hQ">
+              <span data-icon="search"></span>
+              <input id="hQ" type="search" placeholder="Cari ID, nama, nomor WA, atau menu…" autocomplete="off" aria-describedby="hKey">
+              <kbd id="hKey" aria-label="Pintasan: tombol garis miring">/</kbd>
+            </label>
+            <label class="sel"><span>Periode</span>
+              <select id="hRange"><option value="1">Hari ini</option><option value="7">7 hari</option><option value="30" selected>30 hari</option><option value="0">Semua</option></select>
+            </label>
+            <label class="sel"><span>Urutkan</span>
+              <select id="hSort"><option value="new">Terbaru</option><option value="old">Terlama</option><option value="big">Total terbesar</option></select>
+            </label>
+          </div>
+          <div class="hist-bar">
+            <div class="chips" id="hStatus" role="group" aria-label="Filter status"></div>
+            <button class="link-btn" id="hCsv">Unduh CSV</button>
+          </div>
+          <p class="hist-sum" id="hSum" role="status" aria-live="polite"></p>
+          <div id="hList"></div>
+        </div>
       </section>
 
       <!-- MENU -->

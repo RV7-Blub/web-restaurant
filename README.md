@@ -21,6 +21,7 @@ Website e-commerce restoran bertema pastel dan kuning ringan, dibuat dengan HTML
 - Masuk dengan PIN demo `1234` (hanya untuk demo, bukan pengamanan sungguhan)
 - Ringkasan: pendapatan, jumlah pesanan, rata-rata, pesanan aktif, grafik pendapatan per hari/jam, menu terlaris, metode pembayaran
 - Papan pesanan (Baru → Dimasak → Siap/diantar → Selesai), detail pesanan, dan pembatalan
+- Riwayat pesanan: semua pesanan dikelompokkan per tanggal, pencarian langsung (ID, nama, nomor WA, menu, gerai), filter status dan periode, urutkan, dan unduh CSV. Pintasan `/` atau `Ctrl+K`
 - Menu & stok: tandai menu habis, pelanggan langsung tidak bisa memesannya
 - Tersambung langsung dengan halaman pesan: pesanan baru muncul dengan notifikasi, dan status yang diubah admin langsung terlihat oleh pelanggan
 - Berisi data contoh (simulasi) supaya grafik terisi, bisa dihapus dari dashboard

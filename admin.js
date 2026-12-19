@@ -199,7 +199,107 @@ function renderKanban(freshIds = new Set()) {
     </section>`;
   }).join('');
   const bat = all.filter(o => o.status === 'batal' && o.at >= startOfDay(Date.now() - 6 * DAY));
-  $('cancelled').innerHTML = `<summary>Dibatalkan (7 hari): ${bat.length}</summary><div class="rows">${bat.map(o => `<button class="row" data-open="${o.id}"><span class="id">${o.id}</span><span class="hide-m">${esc(o.name)}</span><span class="hide-m muted">${dateStr(o.at)}</span><span class="pill batal">Dibatalkan</span><b class="hide-m">${rupiah(o.total)}</b></button>`).join('')}</div>`;
+  $('cancelled').innerHTML = `<summary>Dibatalkan (7 hari): ${bat.length} <button class="link-btn" data-goto="riwayat" style="margin-left:auto">Lihat semua riwayat →</button></summary><div class="rows">${bat.map(o => `<button class="row" data-open="${o.id}"><span class="id">${o.id}</span><span class="hide-m">${esc(o.name)}</span><span class="hide-m muted">${dateStr(o.at)}</span><span class="pill batal">Dibatalkan</span><b class="hide-m">${rupiah(o.total)}</b></button>`).join('')}</div>`;
+}
+
+/* ---------- Riwayat & pencarian ---------- */
+const hist = { q: '', status: 'semua', range: 30, sort: 'new', limit: 30 };
+const H_STATUS = [['semua', 'Semua'], ['aktif', 'Aktif'], ['selesai', 'Selesai'], ['batal', 'Dibatalkan']];
+const isActive = o => ['baru', 'dimasak', 'siap'].includes(o.status);
+const normPhone = s => String(s || '').replace(/[\s-]/g, '').replace(/^\+?62/, '0');
+const reEsc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const tokens = () => hist.q.toLowerCase().split(/\s+/).filter(Boolean);
+
+/* Semua teks yang bisa dicari dari satu pesanan */
+function haystack(o) {
+  return [o.id, o.name, normPhone(o.phone), o.phone, outletName(o.outlet), payLabel(o), STATUS[o.status]?.label, o.promo, o.addr, o.note,
+    o.mode === 'antar' ? 'diantar antar' : 'ambil',
+    ...o.items.flatMap(i => [i.name, i.opt, i.note])].filter(Boolean).join(' ').toLowerCase();
+}
+/* Setiap kata harus cocok (AND), nomor WA boleh diawali 62 / +62 */
+const matches = (o, toks) => { const h = haystack(o); return toks.every(t => h.includes(/^\+?\d+$/.test(t) ? normPhone(t) : t)); };
+const hl = (s, toks) => {
+  s = String(s ?? ''); if (!toks.length) return esc(s);
+  const re = new RegExp(`(${toks.map(t => reEsc(/^\+?\d+$/.test(t) ? normPhone(t) : t)).join('|')})`, 'gi');
+  return s.split(re).map((p, i) => i % 2 ? `<mark>${esc(p)}</mark>` : esc(p)).join('');
+};
+
+function histBase() {
+  const from = hist.range ? startOfDay(Date.now() - (hist.range - 1) * DAY) : 0, toks = tokens();
+  return Orders.all().filter(o => inOutlet(o) && o.at >= from && (!toks.length || matches(o, toks)));
+}
+function histFiltered() {
+  const st = hist.status;
+  const list = histBase().filter(o => st === 'semua' || (st === 'aktif' ? isActive(o) : o.status === st));
+  const by = { new: (a, b) => b.at - a.at, old: (a, b) => a.at - b.at, big: (a, b) => b.total - a.total }[hist.sort];
+  return list.sort(by);
+}
+
+function renderHistory() {
+  const base = histBase(), list = histFiltered(), toks = tokens();
+  const count = { semua: base.length, aktif: base.filter(isActive).length, selesai: base.filter(o => o.status === 'selesai').length, batal: base.filter(o => o.status === 'batal').length };
+  $('hStatus').innerHTML = H_STATUS.map(([k, l]) => `<button class="chip ${hist.status === k ? 'active' : ''}" data-hst="${k}" aria-pressed="${hist.status === k}">${l} <em>${count[k]}</em></button>`).join('');
+
+  const paid = list.filter(valid), rev = paid.reduce((a, o) => a + o.total, 0);
+  const per = { 1: 'hari ini', 7: '7 hari terakhir', 30: '30 hari terakhir', 0: 'semua waktu' }[hist.range];
+  $('hSum').innerHTML = list.length
+    ? `<b>${list.length.toLocaleString('id-ID')}</b> pesanan ${per}${hist.q ? ` untuk “${esc(hist.q)}”` : ''} · pendapatan <b>${rupiah(rev)}</b>${paid.length ? ` · rata-rata ${rupiah(rev / paid.length)}` : ''}`
+    : '';
+  $('hCsv').disabled = !list.length;
+
+  if (!list.length) {
+    const filtered = hist.q || hist.status !== 'semua' || hist.range !== 0 || ui.outlet;
+    $('hList').innerHTML = `<div class="hist-empty">${icon('search')}<b>${hist.q ? `Tidak ada pesanan yang cocok dengan “${esc(hist.q)}”` : 'Belum ada pesanan di filter ini'}</b>
+      <p class="sub">Coba kata lain, misalnya nama pelanggan, 4 digit terakhir nomor WA, atau nama menu.</p>
+      ${filtered ? '<button class="btn btn-ghost" id="hReset">Hapus semua filter</button>' : ''}</div>`;
+    return;
+  }
+
+  // Kelompokkan per tanggal (kecuali diurutkan berdasarkan total)
+  const shown = list.slice(0, hist.limit), group = hist.sort !== 'big';
+  let html = '', lastDay = null;
+  const today = startOfDay();
+  shown.forEach(o => {
+    const d = startOfDay(o.at);
+    if (group && d !== lastDay) {
+      lastDay = d;
+      const dayList = list.filter(x => startOfDay(x.at) === d), dayRev = dayList.filter(valid).reduce((a, x) => a + x.total, 0);
+      const lbl = d === today ? 'Hari ini' : d === today - DAY ? 'Kemarin' : new Date(d).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long' });
+      html += `<div class="hist-day"><b>${lbl}</b><span>${dayList.length} pesanan · ${rupiah(dayRev)}</span></div>`;
+    }
+    const n = o.items.reduce((a, i) => a + i.qty, 0);
+    // Item yang cocok dengan pencarian ditampilkan duluan, supaya jelas kenapa pesanan ini muncul
+    const hit = i => toks.some(t => `${i.name} ${i.opt || ''} ${i.note || ''}`.toLowerCase().includes(t));
+    const its = toks.length ? [...o.items].sort((x, y) => hit(y) - hit(x)) : o.items;
+    const itemTxt = its.slice(0, 2).map(i => `${i.qty}× ${hl(i.name, toks)}`).join(', ') + (o.items.length > 2 ? ` <span class="muted">+${o.items.length - 2} lagi</span>` : '');
+    html += `<button class="hrow" data-open="${o.id}">
+      <span><span class="id">${hl(o.id, toks)}</span><br><small class="muted">${group ? timeStr(o.at) : dateStr(o.at) + ' ' + timeStr(o.at)}${o.demo ? ' · contoh' : ''}</small></span>
+      <span>${hl(o.name, toks)}<br><small class="muted">${hl(o.phone, toks)}</small></span>
+      <span class="hide-m"><span class="items">${itemTxt}</span><small class="muted">${n} porsi · ${o.mode === 'antar' ? 'Diantar' : 'Ambil'} · ${hl(outletName(o.outlet), toks)} · ${hl(payLabel(o), toks)}</small></span>
+      <span class="pill ${o.status}">${icon(STATUS[o.status].icon)} ${STATUS[o.status].label}</span>
+      <b class="num">${rupiah(o.total)}</b>
+    </button>`;
+  });
+  if (list.length > shown.length) html += `<button class="btn btn-ghost hist-more" id="hMore">Tampilkan ${Math.min(30, list.length - shown.length)} lagi <span class="muted">(${shown.length} dari ${list.length})</span></button>`;
+  $('hList').innerHTML = html;
+}
+
+/* Buka riwayat dengan kata kunci tertentu (misal dari detail pesanan) */
+function searchHistory(q) {
+  Object.assign(hist, { q, status: 'semua', range: 0, limit: 30 });
+  $('hQ').value = q; $('hRange').value = '0';
+  closeDrawer(); go('riwayat');
+}
+
+function exportCsv() {
+  const list = histFiltered(), q = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const head = ['ID', 'Tanggal', 'Jam', 'Status', 'Nama', 'WhatsApp', 'Gerai', 'Cara terima', 'Pembayaran', 'Item', 'Subtotal', 'Diskon', 'Pajak & layanan', 'Ongkir', 'Total'];
+  const rows = list.map(o => [o.id, new Date(o.at).toLocaleDateString('id-ID'), timeStr(o.at), STATUS[o.status].label, o.name, o.phone, outletName(o.outlet), o.mode === 'antar' ? 'Diantar' : 'Ambil',
+    payLabel(o), o.items.map(i => `${i.qty}x ${i.name}${i.opt ? ' (' + i.opt + ')' : ''}`).join('; '), o.sub, o.disc, o.tax, o.ship, o.total]);
+  const csv = '\ufeff' + [head, ...rows].map(r => r.map(q).join(';')).join('\r\n');
+  const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })), download: `riwayat-dapur-senja-${new Date().toISOString().slice(0, 10)}.csv` });
+  a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  toast(`${list.length} pesanan diunduh sebagai CSV`);
 }
 
 /* ---------- Menu & stok ---------- */
@@ -234,6 +334,7 @@ function openDrawer(id) {
     <div class="dl">
       <div><span>Pemesan</span><span>${esc(o.name)}</span></div>
       <div><span>WhatsApp</span><span>${esc(o.phone)}</span></div>
+      ${(() => { const n = Orders.all().filter(x => normPhone(x.phone) === normPhone(o.phone)).length; return n > 1 ? `<div><span></span><span><button class="link-btn" data-hfind="${esc(o.phone)}">Lihat ${n} pesanan dari nomor ini →</button></span></div>` : ''; })()}
       <div><span>Gerai</span><span>${outletName(o.outlet)}</span></div>
       <div><span>Cara terima</span><span>${o.mode === 'antar' ? 'Diantar' : 'Ambil di gerai'}</span></div>
       ${o.addr ? `<div><span>Alamat</span><span>${esc(o.addr)}</span></div>` : ''}
@@ -250,13 +351,14 @@ function openDrawer(id) {
 const closeDrawer = () => { $('drawerOverlay').classList.remove('open'); $('drawerOverlay').setAttribute('aria-hidden', 'true'); };
 
 /* ---------- Render & navigasi ---------- */
-const TITLES = { ringkasan: 'Ringkasan', pesanan: 'Pesanan', menu: 'Menu & stok' };
+const TITLES = { ringkasan: 'Ringkasan', pesanan: 'Pesanan', riwayat: 'Riwayat pesanan', menu: 'Menu & stok' };
 function render(animate = true, fresh) {
   $('demoBar').hidden = !Orders.all().some(o => o.demo);
   const active = Orders.all().filter(o => ['baru', 'dimasak', 'siap'].includes(o.status)).length;
   $('activeBadge').hidden = !active; $('activeBadge').textContent = active;
   if (ui.view === 'ringkasan') { renderKpis(); renderRevChart(animate); renderTopMenu(); renderPay(); renderRecent(); }
   if (ui.view === 'pesanan') renderKanban(fresh);
+  if (ui.view === 'riwayat') renderHistory();
   if (ui.view === 'menu') renderMenuTable();
   if ($('drawerOverlay').classList.contains('open')) openDrawer($('dTitle').textContent);
 }
@@ -265,7 +367,7 @@ function go(view) {
   document.querySelectorAll('.side-link[data-view]').forEach(b => { b.classList.toggle('active', b.dataset.view === view); b.setAttribute('aria-current', b.dataset.view === view ? 'page' : 'false'); });
   document.querySelectorAll('.view').forEach(v => v.hidden = v.dataset.view !== view);
   $('viewTitle').textContent = TITLES[view];
-  $('fRange').closest('.sel').style.visibility = view === 'pesanan' ? 'hidden' : 'visible';
+  $('fRange').closest('.sel').style.visibility = ['pesanan', 'riwayat'].includes(view) ? 'hidden' : 'visible';
   history.replaceState(null, '', '#' + view);
   render();
 }
@@ -286,7 +388,7 @@ function start() {
   $('fOutlet').insertAdjacentHTML('beforeend', OUTLETS.map(o => `<option value="${o.id}">${o.name.replace('Dapur Senja ', '')}</option>`).join(''));
   const tick = () => $('today').textContent = new Date().toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) + ' · ' + timeStr(Date.now());
   tick(); setInterval(() => { tick(); render(false); }, 30000);
-  go(['ringkasan', 'pesanan', 'menu'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'ringkasan');
+  go(['ringkasan', 'pesanan', 'riwayat', 'menu'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'ringkasan');
 }
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -307,13 +409,30 @@ document.addEventListener('DOMContentLoaded', () => {
   $('clearDemo').addEventListener('click', () => { if (!confirm('Hapus semua data contoh? Pesanan asli tetap ada.')) return; Orders.save(Orders.all().filter(o => !o.demo)); toast('Data contoh dihapus'); });
 
   document.addEventListener('click', e => {
-    const t = e.target.closest('[data-next],[data-cancel],[data-open],[data-goto]'); if (!t) return;
-    if (t.dataset.next) advance(t.dataset.next);
+    if (e.target.closest('summary [data-goto]')) e.preventDefault();
+    const t = e.target.closest('[data-next],[data-cancel],[data-open],[data-goto],[data-hst],[data-hfind],#hMore,#hReset,#hCsv'); if (!t) return;
+    if (t.dataset.hst) { hist.status = t.dataset.hst; hist.limit = 30; renderHistory(); }
+    else if (t.dataset.hfind) searchHistory(t.dataset.hfind);
+    else if (t.id === 'hMore') { hist.limit += 30; renderHistory(); }
+    else if (t.id === 'hCsv') exportCsv();
+    else if (t.id === 'hReset') { Object.assign(hist, { q: '', status: 'semua', range: 0, limit: 30 }); $('hQ').value = ''; $('hRange').value = '0'; ui.outlet = 0; $('fOutlet').value = '0'; render(); $('hQ').focus(); }
+    else if (t.dataset.next) advance(t.dataset.next);
     else if (t.dataset.cancel) cancel(t.dataset.cancel);
     else if (t.dataset.open) openDrawer(t.dataset.open);
     else if (t.dataset.goto) go(t.dataset.goto);
   });
   document.addEventListener('change', e => { if (e.target.dataset.stock) { Stock.toggle(e.target.dataset.stock); const m = MENU.find(x => x.id === e.target.dataset.stock); toast(`${m.name} ${Stock.isOut(m.id) ? 'ditandai habis' : 'tersedia lagi'}`); } });
+  // Riwayat: cari langsung saat mengetik
+  let qt; $('hQ').addEventListener('input', e => { clearTimeout(qt); qt = setTimeout(() => { hist.q = e.target.value.trim(); hist.limit = 30; renderHistory(); }, 120); });
+  $('hRange').addEventListener('change', e => { hist.range = +e.target.value; hist.limit = 30; renderHistory(); });
+  $('hSort').addEventListener('change', e => { hist.sort = e.target.value; hist.limit = 30; renderHistory(); });
+  // Pintasan "/" atau Ctrl+K: lompat ke pencarian pesanan
+  document.addEventListener('keydown', e => {
+    const typing = /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName);
+    if ($('shell').hidden || !(e.key === '/' && !typing || (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k')) return;
+    e.preventDefault(); closeDrawer(); if (ui.view !== 'riwayat') go('riwayat'); $('hQ').focus(); $('hQ').select();
+  });
+  $('hQ').addEventListener('keydown', e => { if (e.key === 'Escape' && e.target.value) { e.stopPropagation(); e.target.value = ''; hist.q = ''; renderHistory(); } });
   $('dClose').addEventListener('click', closeDrawer);
   $('drawerOverlay').addEventListener('click', e => { if (e.target.id === 'drawerOverlay') closeDrawer(); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape') closeDrawer(); });
