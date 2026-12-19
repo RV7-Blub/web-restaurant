@@ -1,0 +1,44 @@
+# Dapur Senja · Web Restoran
+
+Website e-commerce restoran bertema pastel dan kuning ringan, dibuat dengan HTML, CSS, dan JavaScript murni (tanpa framework).
+
+## Fitur
+
+**Beranda (`index.html`)**
+- Menu best seller dengan ranking dan jumlah terjual
+- Diskon dan event harian yang berganti otomatis tiap hari, dengan kode promo dan hitung mundur
+- Lokasi gerai dengan status buka/tutup sesuai jam, peta ilustrasi, dan tombol petunjuk arah
+
+**Pesan (`pesan.html`)**
+- Menu dengan filter kategori dan pencarian
+- Keranjang (tersimpan di `localStorage`), kode promo, pajak dan layanan 10%
+- Konfirmasi: ambil di gerai atau diantar, dengan validasi form
+- Pembayaran: **QRIS** atau **transfer bank** (virtual account)
+- Halaman sukses dengan simulasi status pesanan
+
+**Animasi:** reveal saat scroll, judul per kata, menu "terbang" ke keranjang, transisi langkah checkout, confetti, dan lainnya. Semua animasi otomatis mati kalau `prefers-reduced-motion` aktif.
+
+> Ini website demo. Restoran, gerai, kode QR, dan nomor VA semuanya fiktif, jadi tidak ada transaksi sungguhan.
+
+## Menjalankan
+
+```bash
+python -m http.server 5220
+```
+
+Lalu buka `http://localhost:5220`.
+
+## Struktur
+
+| File | Isi |
+|---|---|
+| `index.html`, `home.js` | Halaman beranda |
+| `pesan.html`, `pesan.js` | Menu, keranjang, checkout |
+| `shared.js` | Data menu, gerai, event, keranjang, ikon |
+| `photos.js` | Daftar foto beserta kredit dan lisensinya |
+| `style.css` | Tema warna, animasi, responsive |
+| `img/` | Foto menu |
+
+## Kredit foto
+
+Semua foto menu berasal dari [Wikimedia Commons](https://commons.wikimedia.org) dengan lisensi CC BY, CC BY-SA, atau CC0. Nama fotografer, judul foto, lisensi, dan tautan sumbernya tercantum di `photos.js` dan di bagian **Kredit foto** di footer website. Foto tetap mengikuti lisensi aslinya masing-masing.

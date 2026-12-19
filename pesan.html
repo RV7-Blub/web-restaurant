@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pesan Menu · Dapur Senja</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <nav class="nav">
+    <div class="container nav-inner">
+      <a href="index.html" class="logo" aria-label="Dapur Senja, beranda">
+        <span class="logo-mark" data-icon="chef"></span> Dapur Senja
+      </a>
+      <div class="nav-links">
+        <a href="index.html">Beranda</a>
+        <a href="index.html#promo" class="hide-sm">Promo</a>
+        <a href="pesan.html" class="active">Pesan</a>
+        <button class="cart-btn" id="navCart" aria-label="Buka keranjang">
+          <span data-icon="cart"></span><span class="cart-badge">0</span>
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="order-hero">
+      <span class="eyebrow reveal" data-icon="bag"> Pesan online</span>
+      <h1 id="orderTitle">Mau makan apa hari ini?</h1>
+      <p style="color:var(--muted);margin-top:8px;--d:.3s" class="reveal">Tambahkan menu ke keranjang, isi data, lalu bayar pakai QRIS atau transfer bank.</p>
+    </section>
+
+    <div class="order-layout">
+      <div>
+        <div class="toolbar">
+          <label class="search">
+            <span class="sr-only" style="position:absolute;left:-9999px">Cari menu</span>
+            <span data-icon="search"></span>
+            <input type="search" id="search" placeholder="Cari menu, misal: kopi" autocomplete="off">
+          </label>
+          <div class="chips" id="chips" role="tablist" aria-label="Kategori menu"></div>
+        </div>
+        <div class="grid menu-grid" id="menuGrid"></div>
+      </div>
+
+      <aside class="cart-panel" id="cartPanel" aria-label="Keranjang">
+        <div class="cart-head">
+          <h3>Keranjang</h3>
+          <button class="close-btn" id="closeCart" aria-label="Tutup keranjang" style="background:var(--cream)"><span data-icon="x"></span></button>
+        </div>
+        <div class="cart-items" id="cartItems"></div>
+        <div class="cart-foot" id="cartFoot">
+          <div class="promo-input">
+            <label for="promoCode" style="position:absolute;left:-9999px">Kode promo</label>
+            <input id="promoCode" placeholder="Kode promo">
+            <button id="applyPromo">Pakai</button>
+          </div>
+          <div class="promo-msg" id="promoMsg" aria-live="polite"></div>
+          <div class="sum-row"><span>Subtotal</span><span id="sSub">Rp0</span></div>
+          <div class="sum-row disc" id="sDiscRow" hidden><span id="sDiscLabel">Diskon</span><span id="sDisc">-Rp0</span></div>
+          <div class="sum-row"><span>Pajak &amp; layanan (10%)</span><span id="sTax">Rp0</span></div>
+          <div class="sum-row total"><span>Total</span><span id="sTotal">Rp0</span></div>
+          <button class="btn btn-primary btn-block" id="checkoutBtn" disabled>Lanjut ke konfirmasi <span data-icon="arrow"></span></button>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <button class="mobile-cart-bar" id="mobileBar" aria-label="Lihat keranjang">
+    <span style="text-align:left"><b id="mbCount">0 item</b><br><small id="mbTotal">Rp0</small></span>
+    <span class="btn btn-primary" style="min-height:44px">Keranjang <span data-icon="cart"></span></span>
+  </button>
+
+  <!-- Checkout -->
+  <div class="overlay" id="overlay" aria-hidden="true">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div class="modal-head">
+        <h3 id="modalTitle">Checkout</h3>
+        <button class="close-btn" id="closeModal" aria-label="Tutup"><span data-icon="x"></span></button>
+      </div>
+      <div class="steps" id="steps">
+        <div class="step"><div class="step-bar"><i></i></div><small>1. Pesanan</small></div>
+        <div class="step"><div class="step-bar"><i></i></div><small>2. Data</small></div>
+        <div class="step"><div class="step-bar"><i></i></div><small>3. Bayar</small></div>
+        <div class="step"><div class="step-bar"><i></i></div><small>4. Selesai</small></div>
+      </div>
+      <div class="modal-body" id="modalBody"></div>
+      <div class="modal-foot" id="modalFoot">
+        <button class="btn btn-ghost" id="backBtn">Kembali</button>
+        <button class="btn btn-primary" id="nextBtn">Lanjut</button>
+      </div>
+    </div>
+  </div>
+
+  <footer><details class="container credits" id="credits"></details></footer>
+
+  <script src="photos.js"></script>
+  <script src="shared.js"></script>
+  <script src="pesan.js"></script>
+</body>
+</html>

@@ -1,0 +1,241 @@
+/* ===== Dapur Senja — data & util bersama ===== */
+const REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* --- Ikon SVG (gaya Lucide) --- */
+const ICONS = {
+  cart: '<circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.7 13.4a2 2 0 0 0 2 1.6h9.7a2 2 0 0 0 2-1.6L23 6H6"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  minus: '<path d="M5 12h14"/>',
+  trash: '<path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/>',
+  star: '<path d="M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z"/>',
+  pin: '<path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/>',
+  clock: '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
+  arrow: '<path d="M5 12h14M13 5l7 7-7 7"/>',
+  route: '<path d="M7 17L17 7M8 7h9v9"/>',
+  search: '<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/>',
+  x: '<path d="M18 6L6 18M6 6l12 12"/>',
+  copy: '<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
+  check: '<path d="M20 6L9 17l-5-5"/>',
+  gift: '<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M19 12v9H5v-9M7.5 8a2.5 2.5 0 0 1 0-5C11 3 12 8 12 8s1-5 4.5-5a2.5 2.5 0 0 1 0 5"/>',
+  music: '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
+  bike: '<circle cx="5.5" cy="17.5" r="3.5"/><circle cx="18.5" cy="17.5" r="3.5"/><path d="M15 6h2l3 11.5M5.5 17.5L9 9h6l-3 8.5M9 9L7.5 6H5"/>',
+  store: '<path d="M3 9l1.5-5h15L21 9M3 9v11h18V9M3 9h18M9 20v-6h6v6"/>',
+  qr: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 17h4v4h-4"/>',
+  bank: '<path d="M3 21h18M5 21V10M19 21V10M9 21V10M15 21V10M2 10l10-6 10 6z"/>',
+  chef: '<path d="M6 13.9A4 4 0 0 1 7 6a5 5 0 0 1 10 0 4 4 0 0 1 1 7.9V20H6z"/><path d="M6 17h12"/>',
+  sparkle: '<path d="M12 3l1.8 5.4L19 10l-5.2 1.6L12 17l-1.8-5.4L5 10l5.2-1.6z"/>',
+  bag: '<path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4zM3 6h18M16 10a4 4 0 0 1-8 0"/>',
+  flame: '<path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.4-.5-2-1-3-1-2.1-.2-4 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.2.4-2.3 1-3.4.3 1.6 1.4 2.9 2.5 2.9z"/>'
+};
+const icon = (n, cls = '') => `<svg class="icon ${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]}</svg>`;
+
+/* --- Ilustrasi makanan (SVG, tanpa gambar eksternal) --- */
+function foodArt(kind, c1, c2, c3 = '#fff') {
+  const steam = `<g class="steam" stroke="#c9b48a" stroke-width="4" fill="none" stroke-linecap="round" opacity=".8">
+    <path d="M80 34c-6-8 6-12 0-22"/><path d="M100 30c-6-8 6-12 0-22"/><path d="M120 34c-6-8 6-12 0-22"/></g>`;
+  switch (kind) {
+    case 'bowl': return `<svg viewBox="0 0 200 160" aria-hidden="true">${steam}
+      <ellipse cx="100" cy="72" rx="70" ry="16" fill="${c2}"/>
+      <circle cx="78" cy="66" r="14" fill="${c1}"/><circle cx="104" cy="60" r="16" fill="${c3}"/><circle cx="126" cy="68" r="11" fill="${c1}"/>
+      <path d="M60 64c6-6 14-4 18 0" stroke="#7bbf7f" stroke-width="5" fill="none" stroke-linecap="round"/>
+      <path d="M28 72h144c0 40-32 64-72 64S28 112 28 72z" fill="#fff" stroke="#3a2e1d" stroke-width="4"/>
+      <path d="M44 92h112" stroke="${c1}" stroke-width="6" stroke-linecap="round" opacity=".6"/>
+      <ellipse cx="100" cy="140" rx="30" ry="5" fill="#3a2e1d" opacity=".12"/></svg>`;
+    case 'plate': return `<svg viewBox="0 0 200 160" aria-hidden="true">
+      <ellipse cx="100" cy="100" rx="86" ry="42" fill="#fff" stroke="#3a2e1d" stroke-width="4"/>
+      <ellipse cx="100" cy="98" rx="62" ry="28" fill="${c3}"/>
+      <path d="M58 96c0-22 30-30 46-18 14-14 42-6 40 16-4 16-80 20-86 2z" fill="${c1}"/>
+      <path d="M78 82c8-6 18-6 26 0M112 80c8-5 16-4 22 2" stroke="${c2}" stroke-width="5" fill="none" stroke-linecap="round"/>
+      <circle cx="132" cy="108" r="8" fill="#ff8a7a"/><path d="M60 110l10-8 8 10z" fill="#7bbf7f"/></svg>`;
+    case 'cup': return `<svg viewBox="0 0 200 160" aria-hidden="true">
+      <path d="M112 10l-10 40" stroke="#3a2e1d" stroke-width="6" stroke-linecap="round"/>
+      <path d="M62 40h76l-10 104H72z" fill="#fff" stroke="#3a2e1d" stroke-width="4" stroke-linejoin="round"/>
+      <path d="M67 70h66l-6 70H73z" fill="${c1}"/><path d="M65 56h70l-1.4 14H66.4z" fill="${c2}"/>
+      <circle class="bubble" cx="90" cy="120" r="5" fill="${c3}"/><circle class="bubble" cx="108" cy="126" r="4" fill="${c3}"/><circle class="bubble" cx="98" cy="110" r="3" fill="${c3}"/>
+      <ellipse cx="100" cy="40" rx="38" ry="6" fill="#fff" stroke="#3a2e1d" stroke-width="4"/></svg>`;
+    case 'cake': return `<svg viewBox="0 0 200 160" aria-hidden="true">
+      <ellipse cx="100" cy="134" rx="74" ry="14" fill="#fff" stroke="#3a2e1d" stroke-width="4"/>
+      <path d="M44 128V82l112-30v76z" fill="${c3}" stroke="#3a2e1d" stroke-width="4" stroke-linejoin="round"/>
+      <path d="M44 100l112-28v18L44 118z" fill="${c1}"/>
+      <path d="M44 82l112-30c4 10-2 16-10 16-6 10-16 4-22 10-8 6-18 0-26 8-10 4-20-2-30 6-10 4-20 0-24-10z" fill="${c2}" stroke="#3a2e1d" stroke-width="4" stroke-linejoin="round"/>
+      <circle cx="132" cy="50" r="10" fill="#ff7a8a" stroke="#3a2e1d" stroke-width="3"/></svg>`;
+    case 'skewer': return `<svg viewBox="0 0 200 160" aria-hidden="true">${steam}
+      <ellipse cx="100" cy="118" rx="82" ry="26" fill="#fff" stroke="#3a2e1d" stroke-width="4"/>
+      ${[0, 1, 2].map(i => `<g transform="translate(0 ${i * 16 - 10}) rotate(-10 100 100)">
+        <path d="M24 100h150" stroke="#b88a4a" stroke-width="5" stroke-linecap="round"/>
+        ${[50, 76, 102, 128].map(x => `<rect x="${x}" y="88" width="22" height="22" rx="7" fill="${i % 2 ? c2 : c1}" stroke="#3a2e1d" stroke-width="3"/>`).join('')}</g>`).join('')}
+      <circle cx="160" cy="124" r="9" fill="${c3}" stroke="#3a2e1d" stroke-width="3"/></svg>`;
+    case 'fries': return `<svg viewBox="0 0 200 160" aria-hidden="true">
+      ${[64, 78, 92, 106, 120, 134].map((x, i) => `<rect x="${x}" y="${20 + (i % 3) * 8}" width="12" height="70" rx="4" fill="${c1}" stroke="#3a2e1d" stroke-width="3" transform="rotate(${(i - 2.5) * 5} ${x} 90)"/>`).join('')}
+      <path d="M54 66h92l-12 78H66z" fill="${c2}" stroke="#3a2e1d" stroke-width="4" stroke-linejoin="round"/>
+      <path d="M78 96c8 8 36 8 44 0" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round"/>
+      <circle cx="88" cy="112" r="4" fill="#fff"/><circle cx="112" cy="112" r="4" fill="#fff"/></svg>`;
+  }
+}
+
+/* --- Data menu --- */
+const MENU = [
+  { id: 'm1', name: 'Nasi Ayam Madu Butter', cat: 'Makanan', price: 38000, desc: 'Ayam goreng renyah, saus madu-butter, nasi pulen, telur setengah matang.', art: ['bowl', '#ffc76b', '#ffe9a8', '#fff3d1'], bg: 'var(--butter-soft)', best: 1, rating: 4.9, sold: 1240 },
+  { id: 'm2', name: 'Mie Goreng Senja', cat: 'Makanan', price: 32000, desc: 'Mie kenyal tumis bumbu rahasia, sayur segar, bakso, dan bawang goreng.', art: ['plate', '#f4b860', '#c98a3a', '#fff1d6'], bg: 'var(--peach)', best: 2, rating: 4.8, sold: 980 },
+  { id: 'm3', name: 'Sate Taichan Lemon', cat: 'Makanan', price: 35000, desc: '10 tusuk sate ayam bakar, sambal taichan, perasan lemon.', art: ['skewer', '#ffe1b0', '#ffc8a3', '#a6d86f'], bg: 'var(--mint)', best: 3, rating: 4.8, sold: 860 },
+  { id: 'm4', name: 'Nasi Bakar Cakalang', cat: 'Makanan', price: 30000, desc: 'Nasi dibungkus daun pisang, isian ikan cakalang pedas wangi kemangi.', art: ['plate', '#b8d98a', '#6f9e4a', '#eef7e1'], bg: 'var(--mint)', rating: 4.7, sold: 540 },
+  { id: 'm5', name: 'Bakso Kuah Kaldu Sapi', cat: 'Makanan', price: 28000, desc: 'Bakso urat jumbo, kuah kaldu sapi bening, mie kuning dan bihun.', art: ['bowl', '#d9a77a', '#fbe3c4', '#f6d5b0'], bg: 'var(--sky)', rating: 4.6, sold: 610 },
+  { id: 'm6', name: 'Ayam Geprek Keju', cat: 'Makanan', price: 27000, desc: 'Ayam geprek sambal bawang, keju mozzarella leleh di atasnya.', art: ['plate', '#ffd36b', '#ff9a6b', '#fff6dc'], bg: 'var(--pink)', rating: 4.7, sold: 720 },
+  { id: 'd1', name: 'Es Kopi Susu Pisang', cat: 'Minuman', price: 24000, desc: 'Espresso, susu segar, dan sirup pisang karamel buatan sendiri.', art: ['cup', '#d6a77a', '#fff1d6', '#fff'], bg: 'var(--butter-soft)', best: 4, rating: 4.9, sold: 1500 },
+  { id: 'd2', name: 'Matcha Latte Awan', cat: 'Minuman', price: 26000, desc: 'Matcha Uji dengan foam krim keju lembut seperti awan.', art: ['cup', '#a9d48e', '#fffaf0', '#e9f6dd'], bg: 'var(--mint)', rating: 4.8, sold: 830 },
+  { id: 'd3', name: 'Es Teh Leci', cat: 'Minuman', price: 18000, desc: 'Teh melati dingin, buah leci utuh, dan selasih.', art: ['cup', '#ffd1a3', '#ffe9d1', '#fff'], bg: 'var(--peach)', rating: 4.6, sold: 900 },
+  { id: 'd4', name: 'Jus Mangga Yakult', cat: 'Minuman', price: 22000, desc: 'Mangga harum manis diblender dengan yakult dan es serut.', art: ['cup', '#ffc94d', '#fff0b3', '#fff'], bg: 'var(--butter-soft)', rating: 4.7, sold: 640 },
+  { id: 's1', name: 'Pudding Mangga Kelapa', cat: 'Dessert', price: 20000, desc: 'Pudding susu kelapa lembut dengan saus mangga segar.', art: ['cake', '#ffd36b', '#fff4c9', '#fffaf0'], bg: 'var(--lilac)', best: 5, rating: 4.9, sold: 760 },
+  { id: 's2', name: 'Pancake Pandan', cat: 'Dessert', price: 25000, desc: 'Pancake tebal rasa pandan, siram kinca gula aren dan es krim.', art: ['cake', '#a8d68a', '#c98a3a', '#e7f5d9'], bg: 'var(--mint)', rating: 4.7, sold: 420 },
+  { id: 's3', name: 'Roti Bakar Srikaya', cat: 'Dessert', price: 19000, desc: 'Roti brioche panggang, selai srikaya, dan mentega asin.', art: ['cake', '#e6b57a', '#9ccf6e', '#fff0d6'], bg: 'var(--peach)', rating: 4.6, sold: 380 },
+  { id: 'c1', name: 'Kentang Goreng Truffle', cat: 'Camilan', price: 23000, desc: 'Kentang goreng renyah, minyak truffle, dan parmesan.', art: ['fries', '#ffd36b', '#ffb4a8', '#fff'], bg: 'var(--pink)', best: 6, rating: 4.8, sold: 690 },
+  { id: 'c2', name: 'Tahu Cabe Garam', cat: 'Camilan', price: 17000, desc: 'Tahu sutra goreng tepung, tumis cabe, bawang, dan daun bawang.', art: ['plate', '#ffe7b8', '#ff8a6b', '#fff6e5'], bg: 'var(--butter-soft)', rating: 4.5, sold: 350 },
+  { id: 'c3', name: 'Pisang Goreng Keju', cat: 'Camilan', price: 16000, desc: 'Pisang kepok goreng kriuk, parutan keju, dan susu kental manis.', art: ['fries', '#f7c766', '#c8e6ff', '#fff'], bg: 'var(--sky)', rating: 4.6, sold: 470 }
+];
+
+const OUTLETS = [
+  { id: 1, name: 'Dapur Senja Kota Baru', addr: 'Jl. Melati No. 12, Kota Baru', hours: [10, 22], x: 30, y: 38, color: 'var(--butter)' },
+  { id: 2, name: 'Dapur Senja Taman Sari', addr: 'Jl. Kenanga Raya No. 5, Taman Sari', hours: [9, 21], x: 64, y: 28, color: 'var(--pink)' },
+  { id: 3, name: 'Dapur Senja Pasar Lama', addr: 'Ruko Pasar Lama Blok C-3', hours: [11, 23], x: 48, y: 66, color: 'var(--mint)' },
+  { id: 4, name: 'Dapur Senja Danau Biru', addr: 'Jl. Tepi Danau No. 88, Danau Biru', hours: [8, 20], x: 78, y: 70, color: 'var(--lilac)' }
+];
+
+/* Event harian: indeks = getDay() (0 Minggu) */
+const EVENTS = [
+  { day: 'Min', title: 'Minggu Keluarga', desc: 'Makan bareng keluarga lebih hemat, diskon 10% semua menu seharian.', off: '10%', code: 'KELUARGA', pct: 10 },
+  { day: 'Sen', title: 'Senin Semangat', desc: 'Semua minuman kopi diskon 25%, biar Senin nggak lemes.', off: '25%', code: 'SENINKOPI', pct: 25 },
+  { day: 'Sel', title: 'Selasa Hemat', desc: 'Diskon 15% untuk semua pesanan minimal Rp75.000.', off: '15%', code: 'HEMAT15', pct: 15 },
+  { day: 'Rab', title: 'Rabu Manis', desc: 'Semua dessert diskon 30%. Waktunya cemilan manis.', off: '30%', code: 'RABUMANIS', pct: 30 },
+  { day: 'Kam', title: 'Kamis Kenyang', desc: 'Diskon 20% untuk paket nasi dan minuman apa pun.', off: '20%', code: 'KENYANG20', pct: 20 },
+  { day: 'Jum', title: 'Jumat Berkah', desc: 'Diskon 20% semua menu + gratis ongkir radius 3 km.', off: '20%', code: 'BERKAH20', pct: 20 },
+  { day: 'Sab', title: 'Sabtu Akustik', desc: 'Live akustik jam 19.00 di semua gerai, semua menu diskon 20%.', off: '20%', code: 'SENJA20', pct: 20 }
+];
+const todayEvent = () => EVENTS[new Date().getDay()];
+
+/* Kode promo yang berlaku (kode hari ini + kode umum) */
+const PROMO_CODES = () => {
+  const ev = todayEvent();
+  const codes = { SENJA20: { pct: 20, label: 'Diskon 20%' } };
+  codes[ev.code] = { pct: ev.pct || 10, label: ev.pct ? `Diskon ${ev.pct}%` : 'Diskon 10%' };
+  return codes;
+};
+
+const rupiah = n => 'Rp' + Math.round(n).toLocaleString('id-ID');
+const isOpen = o => { const h = new Date().getHours(); return h >= o.hours[0] && h < o.hours[1]; };
+const pad = n => String(n).padStart(2, '0');
+
+/* --- Keranjang (localStorage) --- */
+const Cart = {
+  key: 'dapursenja_cart',
+  get() { try { return JSON.parse(localStorage.getItem(this.key)) || {}; } catch { return {}; } },
+  set(c) { localStorage.setItem(this.key, JSON.stringify(c)); document.dispatchEvent(new CustomEvent('cart:change')); },
+  add(id, n = 1) { const c = this.get(); c[id] = (c[id] || 0) + n; if (c[id] <= 0) delete c[id]; this.set(c); },
+  remove(id) { const c = this.get(); delete c[id]; this.set(c); },
+  clear() { this.set({}); },
+  count() { return Object.values(this.get()).reduce((a, b) => a + b, 0); },
+  items() { const c = this.get(); return Object.keys(c).map(id => ({ ...MENU.find(m => m.id === id), qty: c[id] })).filter(i => i.name); },
+  subtotal() { return this.items().reduce((a, i) => a + i.price * i.qty, 0); }
+};
+
+/* --- Badge keranjang di navbar --- */
+function syncBadge(bump = false) {
+  document.querySelectorAll('.cart-badge').forEach(b => {
+    const n = Cart.count();
+    b.textContent = n;
+    b.classList.toggle('show', n > 0);
+    if (bump && !REDUCED) { b.classList.remove('bump'); void b.offsetWidth; b.classList.add('bump'); }
+  });
+}
+document.addEventListener('cart:change', () => syncBadge(true));
+
+/* --- Toast --- */
+let toastTimer;
+function toast(msg) {
+  let t = document.querySelector('.toast');
+  if (!t) { t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); t.setAttribute('aria-live', 'polite'); document.body.appendChild(t); }
+  t.innerHTML = icon('check') + `<span>${msg}</span>`;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+/* --- Animasi terbang ke keranjang --- */
+function flyToCart(fromEl, item) {
+  if (REDUCED) return;
+  const target = document.querySelector('.cart-btn:not([hidden])') || document.querySelector('.cart-btn');
+  const mob = document.querySelector('.mobile-cart-bar.show');
+  const to = (mob && getComputedStyle(mob).display !== 'none') ? mob : target;
+  if (!fromEl || !to) return;
+  const a = fromEl.getBoundingClientRect(), b = to.getBoundingClientRect();
+  const f = document.createElement('div');
+  f.className = 'flyer';
+  f.style.background = item.bg;
+  f.innerHTML = photo(item, "eager");
+  f.style.left = a.left + a.width / 2 - 28 + 'px';
+  f.style.top = a.top + a.height / 2 - 28 + 'px';
+  document.body.appendChild(f);
+  const dx = b.left + b.width / 2 - (a.left + a.width / 2), dy = b.top + b.height / 2 - (a.top + a.height / 2);
+  f.animate([
+    { transform: 'translate(0,0) scale(1)', opacity: 1 },
+    { transform: `translate(${dx * .5}px, ${dy * .5 - 120}px) scale(1.15) rotate(180deg)`, opacity: 1, offset: .55 },
+    { transform: `translate(${dx}px, ${dy}px) scale(.25) rotate(360deg)`, opacity: .4 }
+  ], { duration: 750, easing: 'cubic-bezier(.5,0,.5,1)' }).onfinish = () => f.remove();
+}
+
+/* --- Reveal saat di-scroll --- */
+function initReveal() {
+  const els = document.querySelectorAll('.reveal, .reveal-left');
+  if (REDUCED || !('IntersectionObserver' in window)) { els.forEach(e => e.classList.add('in')); return; }
+  const io = new IntersectionObserver(entries => entries.forEach(e => {
+    if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
+  }), { threshold: .15, rootMargin: '0px 0px -40px' });
+  els.forEach(e => io.observe(e));
+}
+
+/* --- Judul animasi per kata --- */
+function splitWords(el) {
+  if (!el || REDUCED) return;
+  let i = 0;
+  const walk = node => {
+    [...node.childNodes].forEach(ch => {
+      if (ch.nodeType === 3) {
+        const frag = document.createDocumentFragment();
+        ch.textContent.split(/(\s+)/).forEach(w => {
+          if (!w) return;
+          if (/^\s+$/.test(w)) { frag.appendChild(document.createTextNode(w)); return; }
+          const s = document.createElement('span'); s.className = 'split-word'; s.style.setProperty('--i', i++); s.textContent = w; frag.appendChild(s);
+        });
+        ch.replaceWith(frag);
+      } else if (ch.nodeType === 1) walk(ch);
+    });
+  };
+  walk(el);
+}
+
+/* --- Navbar --- */
+function initNav() {
+  const nav = document.querySelector('.nav');
+  const onScroll = () => nav && nav.classList.toggle('scrolled', scrollY > 10);
+  addEventListener('scroll', onScroll, { passive: true }); onScroll();
+  document.querySelectorAll('[data-icon]').forEach(el => el.insertAdjacentHTML('afterbegin', icon(el.dataset.icon)));
+  syncBadge();
+}
+
+document.addEventListener('DOMContentLoaded', () => { initNav(); initReveal(); });
+
+/* --- Foto asli (photos.js) --- */
+function photo(m, loading = 'lazy') {
+  const p = typeof PHOTOS !== 'undefined' && PHOTOS[m.id];
+  if (!p) return foodArt(...m.art);
+  return `<img src="${p.src}" alt="${m.name}"${p.pos ? ` style="object-position:${p.pos}"` : ''} loading="${loading}" decoding="async" onerror="this.outerHTML=foodArt(...MENU.find(x=>x.id==='${m.id}').art)">`;
+}
+
+/* --- Kredit foto di footer --- */
+document.addEventListener('DOMContentLoaded', () => {
+  const box = document.getElementById('credits');
+  if (!box || typeof PHOTOS === 'undefined') return;
+  box.innerHTML = `<summary>Kredit foto (Wikimedia Commons)</summary><ul>${MENU.filter(m => PHOTOS[m.id]).map(m => {
+    const p = PHOTOS[m.id];
+    return `<li>${m.name}: <a href="${p.page}" target="_blank" rel="noopener">"${p.title}"</a> oleh ${p.artist}, ${p.license}</li>`;
+  }).join('')}</ul>`;
+});
