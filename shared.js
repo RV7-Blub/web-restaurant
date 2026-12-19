@@ -355,6 +355,63 @@ const Profile = {
   set(p) { localStorage.setItem(this.key, JSON.stringify(p)); },
   clear() { localStorage.removeItem(this.key); }
 };
+/* ===== Ulasan & rating =====
+   Satu ulasan per pesanan: bintang per menu, tag cepat, dan komentar opsional. */
+const Reviews = {
+  key: 'dapursenja_reviews',
+  all() { try { return JSON.parse(localStorage.getItem(this.key)) || []; } catch { return []; } },
+  save(list) { localStorage.setItem(this.key, JSON.stringify(list)); notifyTabs(this.key); document.dispatchEvent(new CustomEvent('reviews:change')); },
+  /* Ulasan baru menggantikan ulasan lama untuk pesanan yang sama (ubah ulasan) */
+  add(r) { this.save([r, ...this.all().filter(x => !r.orderId || x.orderId !== r.orderId)]); },
+  byOrder(id) { return this.all().find(r => r.orderId === id); },
+  forMenu(id) { return this.all().filter(r => r.items.some(i => i.id === id)).sort((a, b) => b.at - a.at); }
+};
+/* Pesanan yang pelanggannya memilih "Nanti saja", supaya pop up tidak muncul berulang */
+const ReviewSkip = {
+  key: 'dapursenja_review_skip',
+  get() { try { return JSON.parse(localStorage.getItem(this.key)) || []; } catch { return []; } },
+  has(id) { return this.get().includes(id); },
+  add(id) { localStorage.setItem(this.key, JSON.stringify([...new Set([...this.get(), id])])); }
+};
+const avgStars = r => r.items.reduce((a, i) => a + i.stars, 0) / (r.items.length || 1);
+/* Rating menu = angka awal menu (dianggap 20 ulasan lama) digabung ulasan asli pelanggan */
+const RATING_BASE = 20;
+function menuRating(id) {
+  const m = MENU.find(x => x.id === id); if (!m) return { avg: 0, n: 0 };
+  const s = Reviews.all().flatMap(r => r.items.filter(i => i.id === id).map(i => i.stars));
+  return { avg: (m.rating * RATING_BASE + s.reduce((a, b) => a + b, 0)) / (RATING_BASE + s.length), n: s.length };
+}
+const fmtRating = v => v.toLocaleString('id-ID', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+/* Kartu menu: "4,8 (3)"; detail menu (long): "4,8 (3 ulasan)" */
+const ratingText = (id, long = false) => { const r = menuRating(id); return fmtRating(r.avg) + (r.n ? `<small class="r-n" title="${r.n} ulasan pelanggan">&nbsp;(${r.n}${long ? ' ulasan' : ''})</small>` : ''); };
+/* Bintang statis, untuk ditampilkan (bukan input) */
+const starsHTML = (v, label = true) => `<span class="stars" ${label ? `role="img" aria-label="${fmtRating(v)} dari 5 bintang"` : 'aria-hidden="true"'}>${[1, 2, 3, 4, 5].map(i => `<span class="${v >= i - .25 ? 'on' : v >= i - .75 ? 'half' : ''}">${icon('star')}</span>`).join('')}</span>`;
+/* Nama di ulasan publik dipendekkan: "Uji Pelanggan" -> "Uji P." */
+const shortName = n => { const p = String(n || 'Pelanggan').trim().split(/\s+/); return p[0] + (p[1] ? ' ' + p[1][0].toUpperCase() + '.' : ''); };
+const TAGS_GOOD = ['Enak banget', 'Porsi pas', 'Masih hangat', 'Cepat', 'Kemasan rapi', 'Harga sesuai'];
+const TAGS_BAD = ['Kurang hangat', 'Kurang bumbu', 'Porsi kecil', 'Terlalu lama', 'Kemasan bocor', 'Pesanan tidak sesuai'];
+
+/* Beberapa ulasan contoh supaya detail menu tidak kosong (ditandai demo, ikut terhapus bersama data contoh) */
+(function seedReviews() {
+  if (localStorage.getItem('dapursenja_reviews_seeded')) return;
+  localStorage.setItem('dapursenja_reviews_seeded', '1');
+  const d = 86400000, now = Date.now();
+  const demo = [
+    ['Ayu W.', 1, [['m1', 5], ['d1', 5]], ['Enak banget', 'Masih hangat'], 'Ayam madunya juara, kopinya pas manisnya.'],
+    ['Bima', 2, [['m2', 5]], ['Porsi pas'], 'Mie gorengnya wangi, bawang gorengnya banyak.'],
+    ['Citra S.', 2, [['m3', 4], ['d3', 5]], ['Cepat'], 'Sambal taichannya nendang, es teh leci segar.'],
+    ['Dimas', 3, [['s1', 5], ['c1', 4]], ['Kemasan rapi'], ''],
+    ['Gita P.', 4, [['m6', 4]], ['Kurang hangat'], 'Kejunya banyak, cuma sampainya agak dingin.'],
+    ['Hana', 5, [['d2', 5], ['s2', 5]], ['Enak banget', 'Harga sesuai'], 'Matcha-nya creamy, pancake pandannya lembut.'],
+    ['Indra K.', 6, [['m1', 4], ['m5', 5]], ['Porsi pas'], 'Bakso uratnya besar-besar.']
+  ];
+  const list = demo.map(([name, ago, items, tags, text], k) => ({
+    orderId: null, demo: true, at: now - ago * d - k * 3600000, name, outlet: 1 + (k % 4), tags, text,
+    items: items.map(([id, stars]) => ({ id, name: MENU.find(m => m.id === id).name, stars }))
+  }));
+  localStorage.setItem(Reviews.key, JSON.stringify([...Reviews.all(), ...list]));
+})();
+
 /* Badge jumlah pesanan aktif di tombol "Pesanan saya" */
 function syncOrdersBadge() {
   const n = MyOrders.active().length;
@@ -367,7 +424,7 @@ document.addEventListener('DOMContentLoaded', syncOrdersBadge);
 
 /* Perubahan dari tab lain (admin <-> pelanggan).
    Pakai event storage + BroadcastChannel + cek berkala, karena tidak semua browser mengirim event storage. */
-const SYNC = { [Orders.key]: 'orders:change', [Stock.key]: 'stock:change', [Cart.key]: 'cart:change', [MyOrders.key]: 'myorders:change' };
+const SYNC = { [Orders.key]: 'orders:change', [Stock.key]: 'stock:change', [Cart.key]: 'cart:change', [MyOrders.key]: 'myorders:change', [Reviews.key]: 'reviews:change' };
 const lastRaw = {};
 Object.keys(SYNC).forEach(k => lastRaw[k] = localStorage.getItem(k));
 const bc = 'BroadcastChannel' in window ? new BroadcastChannel('dapursenja') : null;

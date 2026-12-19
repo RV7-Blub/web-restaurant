@@ -29,7 +29,7 @@ function renderMenu() {
       ${m.best ? `<span class="tag">${icon('flame')} Best seller</span>` : ''}
       <button class="art-btn" data-detail="${m.id}" aria-label="Lihat detail ${m.name}"><div class="food-art" style="background:${m.bg}">${photo(m)}</div></button>
       <div class="food-body">
-        <span class="rating">${icon('star')} ${m.rating} · ${m.cat}${groupsOf(m.id).length ? `<span class="has-opts">· bisa diatur</span>` : ''}</span>
+        <span class="rating">${icon('star')} ${ratingText(m.id)} · ${m.cat}${groupsOf(m.id).length ? `<span class="has-opts">· bisa diatur</span>` : ''}</span>
         <h3><button class="name-btn" data-detail="${m.id}">${m.name}</button></h3>
         <p>${m.desc}</p>
         <div class="food-meta">
@@ -99,6 +99,7 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('cart:change', () => { renderCart(); syncCtrls(); });
 document.addEventListener('stock:change', () => { renderMenu(); renderCart(); });
+document.addEventListener('reviews:change', renderMenu);
 document.addEventListener('orders:change', paintTrack);
 
 /* ===== Detail menu (sheet) =====
@@ -114,14 +115,15 @@ function openDish(id, { key = null, from = null } = {}) {
   $('dishMedia').innerHTML = photo(m, 'eager');
   $('dishBody').innerHTML = `
     <h3 id="dishName">${m.name}</h3>
-    <div class="dish-meta"><span class="rating">${icon('star')} ${m.rating}</span><span>${m.sold.toLocaleString('id-ID')} terjual</span><span>${rupiah(m.price)}</span></div>
+    <div class="dish-meta"><span class="rating">${icon('star')} ${ratingText(m.id, true)}</span><span>${m.sold.toLocaleString('id-ID')} terjual</span><span>${rupiah(m.price)}</span></div>
     <p>${m.desc}</p>
     ${groupsOf(id).map(g => `<fieldset class="og"><legend>${g.label}<small>${g.type === 'one' ? 'pilih 1' : 'opsional'}</small></legend><div class="og-opts">
       ${g.options.map(o => `<label class="oc"><input type="${g.type === 'one' ? 'radio' : 'checkbox'}" name="g-${g.id}" value="${o.id}" ${[].concat(dish.opts[g.id]).includes(o.id) ? 'checked' : ''}><span>${o.label}${o.price ? `<small>+${rupiah(o.price)}</small>` : ''}</span></label>`).join('')}
     </div></fieldset>`).join('')}
     ${dish.note ? '' : `<button class="note-toggle" id="noteToggle" aria-expanded="false">${icon('plus')} Tambah catatan untuk dapur</button>`}
     <div class="note-wrap" id="noteWrap" ${dish.note ? '' : 'hidden'}><label for="dishNote" style="position:absolute;left:-9999px">Catatan untuk dapur</label><input id="dishNote" maxlength="80" placeholder="Misal: sambal dipisah" value="${esc(dish.note)}"></div>
-    ${out ? `<div class="dish-out">Menu ini sedang habis.</div>` : ''}`;
+    ${out ? `<div class="dish-out">Menu ini sedang habis.</div>` : ''}
+    ${dishReviews(id)}`;
   $('dishAddLabel').textContent = dish.key ? 'Simpan' : 'Tambah';
   $('dishAdd').disabled = out;
   $('dishQty').style.visibility = out ? 'hidden' : 'visible';
@@ -135,6 +137,15 @@ function openDish(id, { key = null, from = null } = {}) {
   $('dishBody').scrollTop = 0;
   setTimeout(() => $('dishClose').focus(), 60);
   if (location.hash !== '#menu-' + id) history.replaceState(null, '', '#menu-' + id);
+}
+/* Ulasan terbaru untuk menu ini (3 teratas, yang berkomentar didahulukan) */
+function dishReviews(id) {
+  const list = Reviews.forMenu(id).sort((a, b) => !!b.text - !!a.text || b.at - a.at).slice(0, 3);
+  if (!list.length) return '';
+  const { avg, n } = menuRating(id);
+  return `<section class="dish-reviews" aria-label="Ulasan pelanggan"><h4>Ulasan pelanggan <small>${starsHTML(avg)} ${fmtRating(avg)}${n ? ` · ${n} ulasan` : ''}</small></h4>
+    ${list.map(r => { const s = r.items.find(i => i.id === id).stars; return `<div class="rev-card"><div class="rev-top">${starsHTML(s)}<b>${esc(r.name)}</b><small>${new Date(r.at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' })}</small></div>
+      ${r.text ? `<p>${esc(r.text)}</p>` : ''}${r.tags?.length ? `<div class="rev-tags">${r.tags.map(t => `<span>${esc(t)}</span>`).join('')}</div>` : ''}</div>`; }).join('')}</section>`;
 }
 function closeDish() {
   const ov = $('dishOverlay'); if (!ov.classList.contains('open')) return;

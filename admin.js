@@ -302,6 +302,57 @@ function exportCsv() {
   toast(`${list.length} pesanan diunduh sebagai CSV`);
 }
 
+/* ---------- Ulasan ---------- */
+const rvUi = { filter: 'semua' };
+const RV_FILTERS = [['semua', 'Semua'], ['low', 'Perlu perhatian'], ['5', '5★'], ['4', '4★'], ['3', '3★'], ['2', '2★'], ['1', '1★']];
+const rvScoped = () => Reviews.all().filter(r => !ui.outlet || r.outlet === ui.outlet).sort((a, b) => b.at - a.at);
+const rvStar = r => Math.round(avgStars(r));
+const rvMatch = (r, f) => f === 'semua' || (f === 'low' ? rvStar(r) <= 3 : rvStar(r) === +f);
+
+function renderReviews(onlyList = false) {
+  const list = rvScoped(), n = list.length;
+  if (onlyList) return renderReviewList(list);
+  const all = list.flatMap(r => r.items.map(i => i.stars)), avg = all.length ? all.reduce((a, b) => a + b, 0) / all.length : 0;
+  const happy = list.filter(r => rvStar(r) >= 4).length, low = n - happy, withText = list.filter(r => r.text).length;
+  const k = [
+    ['Rata-rata rating', n ? fmtRating(avg) + ' / 5' : '-', n ? starsHTML(avg) : 'belum ada ulasan', 'star', 'var(--butter-soft)'],
+    ['Jumlah ulasan', n.toLocaleString('id-ID'), `${withText} dengan komentar`, 'bag', 'var(--peach)'],
+    ['Pelanggan puas', n ? Math.round(happy / n * 100) + '%' : '-', 'rating 4–5 bintang', 'sparkle', 'var(--mint)'],
+    ['Perlu perhatian', low, 'rating 3 bintang ke bawah', 'chef', 'var(--lilac)']
+  ];
+  $('rvKpis').innerHTML = k.map((x, i) => `<div class="kpi" style="--i:${i};--kbg:${x[4]}"><small>${icon(x[3])} ${x[0]}</small><b>${x[1]}</b><div class="delta">${x[2]}</div></div>`).join('');
+
+  renderReviewList(list);
+
+  const per = {};
+  list.forEach(r => r.items.forEach(i => { (per[i.id] ||= { s: 0, n: 0, tags: {} }); per[i.id].s += i.stars; per[i.id].n++; (r.tags || []).forEach(t => per[i.id].tags[t] = (per[i.id].tags[t] || 0) + 1); }));
+  const rows = Object.entries(per).map(([id, v]) => ({ m: MENU.find(x => x.id === id), avg: v.s / v.n, n: v.n, tag: Object.entries(v.tags).sort((a, b) => b[1] - a[1])[0]?.[0] })).filter(x => x.m).sort((a, b) => b.n - a.n || b.avg - a.avg);
+  $('rvMenu').innerHTML = rows.length ? `<div class="rv-mrows">${rows.map(x => `<div class="rv-mrow">${photo(x.m)}<span class="nm">${x.m.name}<small>${x.tag ? 'Sering disebut: ' + esc(x.tag) : x.m.cat}</small></span>
+    <span class="rv-avg ${x.avg < 3.5 ? 'bad' : ''}">${starsHTML(x.avg)} <b>${fmtRating(x.avg)}</b></span><span class="num">${x.n} ulasan</span><span class="hide-m muted">${fmtRating(menuRating(x.m.id).avg)}</span></div>`).join('')}</div>`
+    : `<p class="sub">Belum ada ulasan.</p>`;
+
+}
+
+function renderReviewList(list) {
+  const low = list.filter(r => rvStar(r) <= 3).length;
+  const dist = [5, 4, 3, 2, 1].map(s => [s, list.filter(r => rvStar(r) === s).length]), max = Math.max(1, ...dist.map(d => d[1]));
+  $('rvDist').innerHTML = dist.map(([s, c], i) => `<button class="hbar rv-dist ${rvUi.filter === String(s) ? 'sel' : ''}" data-rvf="${s}" aria-pressed="${rvUi.filter === String(s)}">
+    <span class="rv-s">${s}${icon('star')}</span><div class="track"><div class="fill ${s <= 2 ? 'bad' : ''}" style="width:${c / max * 100}%;animation-delay:${i * 60}ms"></div></div><span class="num">${c}</span></button>`).join('');
+
+  $('rvFilter').innerHTML = RV_FILTERS.map(([f, l]) => `<button class="chip ${rvUi.filter === f ? 'active' : ''}" data-rvf="${f}" aria-pressed="${rvUi.filter === f}">${l}${f === 'low' && low ? ` <em>${low}</em>` : ''}</button>`).join('');
+  const shown = list.filter(r => rvMatch(r, rvUi.filter));
+  $('rvSub').textContent = `${shown.length} ulasan${ui.outlet ? ' · ' + outletName(ui.outlet) : ''}`;
+  $('rvList').innerHTML = shown.length ? `<div class="rv-list">${shown.map(r => `
+    <article class="rv-row ${rvStar(r) <= 2 ? 'bad' : ''}">
+      <div class="rv-head">${starsHTML(avgStars(r))}<b>${esc(r.name)}</b>${r.demo ? '<span class="pill" style="background:var(--lilac)">Contoh</span>' : ''}
+        <small>${dateStr(r.at)} ${timeStr(r.at)} · ${outletName(r.outlet)}</small>
+        ${r.orderId && Orders.get(r.orderId) ? `<button class="link-btn" data-open="${r.orderId}">${r.orderId} →</button>` : ''}</div>
+      <div class="rv-its">${r.items.map(i => `<span>${esc(i.name)} <b>${i.stars}★</b></span>`).join('')}</div>
+      ${r.text ? `<p>“${esc(r.text)}”</p>` : ''}
+      ${r.tags?.length ? `<div class="rev-tags">${r.tags.map(t => `<span class="${TAGS_BAD.includes(t) ? 'bad' : ''}">${esc(t)}</span>`).join('')}</div>` : ''}
+    </article>`).join('')}</div>` : `<p class="sub" style="padding:20px 0">Tidak ada ulasan di filter ini.</p>`;
+}
+
 /* ---------- Menu & stok ---------- */
 function renderMenuTable() {
   const qty = {}, rev = {};
@@ -309,7 +360,7 @@ function renderMenuTable() {
   $('menuTable').innerHTML = `<div class="mrow head"><span></span><span>Menu</span><span class="hide-m">Harga</span><span class="hide-m">Terjual</span><span class="hide-m">Pendapatan</span><span>Status</span></div>` +
     MENU.map(m => {
       const out = Stock.isOut(m.id);
-      return `<div class="mrow ${out ? 'out' : ''}">${photo(m)}<span><span class="nm">${m.name}</span><br><small class="sub">${m.cat}</small></span>
+      return `<div class="mrow ${out ? 'out' : ''}">${photo(m)}<span><span class="nm">${m.name}</span><br><small class="sub">${m.cat} · ★ ${fmtRating(menuRating(m.id).avg)}${menuRating(m.id).n ? ` (${menuRating(m.id).n} ulasan)` : ''}</small></span>
         <span class="hide-m num">${rupiah(m.price)}</span><span class="hide-m num">${qty[m.id] || 0} porsi</span><span class="hide-m num">${rupiah(rev[m.id] || 0)}</span>
         <label class="switch"><input type="checkbox" data-stock="${m.id}" ${out ? '' : 'checked'}><span class="tr"></span><span>${out ? 'Habis' : 'Tersedia'}</span></label></div>`;
     }).join('');
@@ -340,6 +391,7 @@ function openDrawer(id) {
       ${o.addr ? `<div><span>Alamat</span><span>${esc(o.addr)}</span></div>` : ''}
       ${o.note ? `<div><span>Catatan</span><span>${esc(o.note)}</span></div>` : ''}
     </div>
+    ${(() => { const rv = Reviews.byOrder(o.id); return rv ? `<div class="dl"><b>Ulasan pelanggan</b><div><span>${starsHTML(avgStars(rv))}</span><span>${dateStr(rv.at)}</span></div>${rv.items.map(i => `<div><span>${esc(i.name)}</span><span>${i.stars}★</span></div>`).join('')}${rv.text ? `<p style="color:var(--ink-soft)">“${esc(rv.text)}”</p>` : ''}${rv.tags?.length ? `<div class="rev-tags">${rv.tags.map(t => `<span>${esc(t)}</span>`).join('')}</div>` : ''}</div>` : ''; })()}
     <div class="dl"><b>Riwayat</b><ul class="timeline">${(o.log || []).map(l => `<li><span class="pill ${l.status}">${STATUS[l.status].label}</span><small>${dateStr(l.at)} ${timeStr(l.at)}</small></li>`).join('')}</ul></div>
     <div class="acts" style="display:flex;gap:8px">
       ${nx ? `<button class="btn btn-primary" style="flex:1" data-next="${o.id}">${o.status === 'dimasak' && o.mode === 'antar' ? 'Kirim kurir' : nx[1]}</button>` : ''}
@@ -351,7 +403,7 @@ function openDrawer(id) {
 const closeDrawer = () => { $('drawerOverlay').classList.remove('open'); $('drawerOverlay').setAttribute('aria-hidden', 'true'); };
 
 /* ---------- Render & navigasi ---------- */
-const TITLES = { ringkasan: 'Ringkasan', pesanan: 'Pesanan', riwayat: 'Riwayat pesanan', menu: 'Menu & stok' };
+const TITLES = { ringkasan: 'Ringkasan', pesanan: 'Pesanan', riwayat: 'Riwayat pesanan', ulasan: 'Ulasan pelanggan', menu: 'Menu & stok' };
 function render(animate = true, fresh) {
   $('demoBar').hidden = !Orders.all().some(o => o.demo);
   const active = Orders.all().filter(o => ['baru', 'dimasak', 'siap'].includes(o.status)).length;
@@ -359,6 +411,9 @@ function render(animate = true, fresh) {
   if (ui.view === 'ringkasan') { renderKpis(); renderRevChart(animate); renderTopMenu(); renderPay(); renderRecent(); }
   if (ui.view === 'pesanan') renderKanban(fresh);
   if (ui.view === 'riwayat') renderHistory();
+  if (ui.view === 'ulasan') renderReviews();
+  const low = Reviews.all().filter(r => !r.demo && Math.round(avgStars(r)) <= 3).length;
+  $('lowBadge').hidden = !low; $('lowBadge').textContent = low; $('lowBadge').title = `${low} ulasan perlu perhatian`;
   if (ui.view === 'menu') renderMenuTable();
   if ($('drawerOverlay').classList.contains('open')) openDrawer($('dTitle').textContent);
 }
@@ -367,7 +422,7 @@ function go(view) {
   document.querySelectorAll('.side-link[data-view]').forEach(b => { b.classList.toggle('active', b.dataset.view === view); b.setAttribute('aria-current', b.dataset.view === view ? 'page' : 'false'); });
   document.querySelectorAll('.view').forEach(v => v.hidden = v.dataset.view !== view);
   $('viewTitle').textContent = TITLES[view];
-  $('fRange').closest('.sel').style.visibility = ['pesanan', 'riwayat'].includes(view) ? 'hidden' : 'visible';
+  $('fRange').closest('.sel').style.visibility = ['pesanan', 'riwayat', 'ulasan'].includes(view) ? 'hidden' : 'visible';
   history.replaceState(null, '', '#' + view);
   render();
 }
@@ -388,7 +443,7 @@ function start() {
   $('fOutlet').insertAdjacentHTML('beforeend', OUTLETS.map(o => `<option value="${o.id}">${o.name.replace('Dapur Senja ', '')}</option>`).join(''));
   const tick = () => $('today').textContent = new Date().toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) + ' · ' + timeStr(Date.now());
   tick(); setInterval(() => { tick(); render(false); }, 30000);
-  go(['ringkasan', 'pesanan', 'riwayat', 'menu'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'ringkasan');
+  go(['ringkasan', 'pesanan', 'riwayat', 'ulasan', 'menu'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'ringkasan');
 }
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -406,12 +461,13 @@ document.addEventListener('DOMContentLoaded', () => {
   $('fRange').addEventListener('change', e => { ui.range = +e.target.value; render(); });
   $('fOutlet').addEventListener('change', e => { ui.outlet = +e.target.value; render(); });
   $('toggleTable').addEventListener('click', e => { ui.table = !ui.table; $('revTable').hidden = !ui.table; $('revChart').hidden = ui.table; e.target.textContent = ui.table ? 'Lihat grafik' : 'Lihat tabel'; e.target.setAttribute('aria-pressed', ui.table); if (!ui.table) renderRevChart(); });
-  $('clearDemo').addEventListener('click', () => { if (!confirm('Hapus semua data contoh? Pesanan asli tetap ada.')) return; Orders.save(Orders.all().filter(o => !o.demo)); toast('Data contoh dihapus'); });
+  $('clearDemo').addEventListener('click', () => { if (!confirm('Hapus semua data contoh? Pesanan asli tetap ada.')) return; Orders.save(Orders.all().filter(o => !o.demo)); Reviews.save(Reviews.all().filter(r => !r.demo)); toast('Data contoh dihapus'); });
 
   document.addEventListener('click', e => {
     if (e.target.closest('summary [data-goto]')) e.preventDefault();
-    const t = e.target.closest('[data-next],[data-cancel],[data-open],[data-goto],[data-hst],[data-hfind],#hMore,#hReset,#hCsv'); if (!t) return;
-    if (t.dataset.hst) { hist.status = t.dataset.hst; hist.limit = 30; renderHistory(); }
+    const t = e.target.closest('[data-next],[data-cancel],[data-open],[data-goto],[data-hst],[data-hfind],[data-rvf],#hMore,#hReset,#hCsv'); if (!t) return;
+    if (t.dataset.rvf) { rvUi.filter = rvUi.filter === t.dataset.rvf && t.closest('#rvDist') ? 'semua' : t.dataset.rvf; renderReviews(true); }
+    else if (t.dataset.hst) { hist.status = t.dataset.hst; hist.limit = 30; renderHistory(); }
     else if (t.dataset.hfind) searchHistory(t.dataset.hfind);
     else if (t.id === 'hMore') { hist.limit += 30; renderHistory(); }
     else if (t.id === 'hCsv') exportCsv();
@@ -450,6 +506,12 @@ document.addEventListener('DOMContentLoaded', () => {
     render(false, fresh);
   });
   document.addEventListener('stock:change', () => ui.view === 'menu' && renderMenuTable());
+  document.addEventListener('reviews:change', () => {
+    if (!$('shell') || $('shell').hidden) return;
+    const r = Reviews.all()[0];
+    if (r && !r.demo && Date.now() - r.at < 10000) toast(`Ulasan baru ${fmtRating(avgStars(r))}★ dari ${esc(r.name)}`);
+    render(false);
+  });
   if (sessionStorage.getItem('ds_admin') === '1') { $('gate').remove(); $('shell').hidden = false; start(); }
   else setTimeout(() => $('pin').focus(), 300);
   let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => ui.view === 'ringkasan' && !ui.table && renderRevChart(false), 150); });

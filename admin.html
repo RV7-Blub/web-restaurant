@@ -33,6 +33,7 @@
         <button class="side-link active" data-view="ringkasan"><span data-icon="sparkle"></span><span>Ringkasan</span></button>
         <button class="side-link" data-view="pesanan"><span data-icon="bag"></span><span>Pesanan</span><b class="count-badge" id="activeBadge" hidden>0</b></button>
         <button class="side-link" data-view="riwayat"><span data-icon="clock"></span><span>Riwayat</span></button>
+        <button class="side-link" data-view="ulasan"><span data-icon="star"></span><span>Ulasan</span><b class="count-badge warn" id="lowBadge" hidden>0</b></button>
         <button class="side-link" data-view="menu"><span data-icon="store"></span><span>Menu &amp; stok</span></button>
       </nav>
       <div class="side-foot">
@@ -118,6 +119,28 @@
           </div>
           <p class="hist-sum" id="hSum" role="status" aria-live="polite"></p>
           <div id="hList"></div>
+        </div>
+      </section>
+
+      <!-- ULASAN -->
+      <section class="view" data-view="ulasan" hidden>
+        <div class="kpis" id="rvKpis"></div>
+        <div class="panel-grid">
+          <div class="panel">
+            <div class="panel-head"><div><h2>Sebaran bintang</h2><p class="sub">Klik baris untuk menyaring ulasan</p></div></div>
+            <div id="rvDist"></div>
+          </div>
+          <div class="panel span-2">
+            <div class="panel-head"><div><h2>Rating per menu</h2><p class="sub">Dari ulasan pelanggan · angka kecil = rating yang tampil di menu</p></div></div>
+            <div id="rvMenu"></div>
+          </div>
+          <div class="panel span-3">
+            <div class="panel-head">
+              <div><h2>Ulasan pelanggan</h2><p class="sub" id="rvSub"></p></div>
+              <div class="chips" id="rvFilter" role="group" aria-label="Filter bintang"></div>
+            </div>
+            <div id="rvList"></div>
+          </div>
         </div>
       </section>
 

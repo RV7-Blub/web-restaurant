@@ -18,7 +18,7 @@ document.addEventListener('DOMContentLoaded', () => {
       <span class="rank">#${m.best}</span>
       <a class="art-btn" href="pesan.html#menu-${m.id}" aria-label="Lihat detail ${m.name}"><div class="food-art" style="background:${m.bg}">${photo(m)}</div></a>
       <div class="food-body">
-        <span class="rating">${icon('star')} ${m.rating} · ${m.cat}</span>
+        <span class="rating">${icon('star')} ${ratingText(m.id)} · ${m.cat}</span>
         <h3>${m.name}</h3>
         <p>${m.desc}</p>
         <div class="food-meta">

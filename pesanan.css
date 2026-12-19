@@ -125,3 +125,10 @@
   .my-row .my-acts .btn { flex: 1; justify-content: center; }
   .my-of .my-acts { width: 100%; }
 }
+
+/* Ulasan di riwayat */
+.my-rate .icon { fill: var(--star); stroke: var(--star); }
+.my-rated { display: inline-flex; align-items: center; gap: 8px; margin-right: auto; font-size: .86rem; color: var(--ink-soft); flex-wrap: wrap; }
+.my-rated .link-btn { min-height: 32px; padding: 4px 6px; font-size: .84rem; }
+.my-row .my-acts:has(.my-rated) { justify-content: space-between; }
+@media (max-width: 640px) { .my-rated { width: 100%; } .my-row .my-acts .my-rated .link-btn { flex: none; } }

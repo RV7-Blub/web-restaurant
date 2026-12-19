@@ -92,6 +92,14 @@ function activeCard(o, changed) {
   </article>`;
 }
 
+/* Ringkasan ulasan di kartu riwayat */
+function reviewBit(o) {
+  if (o.status !== 'selesai') return '';
+  const rv = Reviews.byOrder(o.id);
+  if (!rv) return `<button class="btn btn-ghost my-rate" data-rate="${o.id}">${icon('star')} Beri ulasan</button>`;
+  return `<span class="my-rated">${starsHTML(avgStars(rv))}<span>Ulasanmu${rv.text ? `: “${esc(rv.text.length > 40 ? rv.text.slice(0, 40) + '…' : rv.text)}”` : ''}</span><button class="link-btn" data-rate="${o.id}">Ubah</button></span>`;
+}
+
 function pastCard(o, changed) {
   return `<article class="my-row ${o.status} ${changed ? 'changed' : ''}" id="o-${o.id}">
     <div class="my-rmain">
@@ -104,6 +112,7 @@ function pastCard(o, changed) {
       <b class="my-rtot">${rupiah(o.total)}</b>
     </div>
     <div class="my-acts">
+      ${reviewBit(o)}
       ${detailBtn(o)}
       <button class="btn btn-primary" data-again="${o.id}">${icon('cart')} Pesan lagi</button>
     </div>
@@ -195,8 +204,9 @@ document.addEventListener('DOMContentLoaded', () => {
   if (/^DS-/.test(hash) && MyOrders.has(hash)) setTimeout(() => focusOrder(hash), 300);
 
   document.addEventListener('click', e => {
-    const t = e.target.closest('[data-toggle],[data-again],[data-cancel],[data-pf]'); if (!t) return;
-    if (t.dataset.toggle) { const id = t.dataset.toggle; my.open.has(id) ? my.open.delete(id) : my.open.add(id); render(); $(`o-${id}`)?.querySelector('[data-toggle]')?.focus(); }
+    const t = e.target.closest('[data-toggle],[data-again],[data-cancel],[data-pf],[data-rate]'); if (!t) return;
+    if (t.dataset.rate) openReview(t.dataset.rate);
+    else if (t.dataset.toggle) { const id = t.dataset.toggle; my.open.has(id) ? my.open.delete(id) : my.open.add(id); render(); $(`o-${id}`)?.querySelector('[data-toggle]')?.focus(); }
     else if (t.dataset.again) orderAgain(t.dataset.again);
     else if (t.dataset.cancel) cancelOrder(t.dataset.cancel);
     else if (t.dataset.pf) { my.filter = t.dataset.pf; render(); }
@@ -209,5 +219,6 @@ document.addEventListener('DOMContentLoaded', () => {
   });
   document.addEventListener('orders:change', render);
   document.addEventListener('myorders:change', render);
+  document.addEventListener('reviews:change', render);
   setInterval(render, 30000); // perbarui perkiraan waktu
 });
