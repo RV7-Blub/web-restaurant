@@ -14,7 +14,7 @@ Website e-commerce restoran bertema pastel dan kuning ringan, dibuat dengan HTML
 - Keranjang (tersimpan di `localStorage`), kode promo, pajak dan layanan 10%
 - Konfirmasi: ambil di gerai atau diantar, dengan validasi form
 - Pembayaran: **QRIS** atau **transfer bank** (virtual account)
-- Halaman sukses dengan simulasi status pesanan
+- Halaman sukses dengan status pesanan yang diperbarui langsung dari admin
 
 **Admin (`admin.html`)**
 - Masuk dengan PIN demo `1234` (hanya untuk demo, bukan pengamanan sungguhan)
