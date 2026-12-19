@@ -71,6 +71,20 @@
     <span class="btn btn-primary" style="min-height:44px">Keranjang <span data-icon="cart"></span></span>
   </button>
 
+  <!-- Detail menu -->
+  <div class="overlay dish-overlay" id="dishOverlay" aria-hidden="true">
+    <div class="dish" id="dish" role="dialog" aria-modal="true" aria-labelledby="dishName">
+      <div class="dish-handle" id="dishHandle" aria-hidden="true"><i></i></div>
+      <div class="dish-media" id="dishMedia"></div>
+      <button class="close-btn dish-close" id="dishClose" aria-label="Tutup detail menu"><span data-icon="x"></span></button>
+      <div class="dish-body" id="dishBody"></div>
+      <div class="dish-foot">
+        <span class="qty" id="dishQty"><button id="dishMinus" aria-label="Kurangi jumlah"><span data-icon="minus"></span></button><span id="dishN" aria-live="polite">1</span><button id="dishPlus" aria-label="Tambah jumlah"><span data-icon="plus"></span></button></span>
+        <button class="btn btn-primary dish-add" id="dishAdd"><span id="dishAddLabel">Tambah</span><span class="dish-price" id="dishPrice">Rp0</span></button>
+      </div>
+    </div>
+  </div>
+
   <!-- Checkout -->
   <div class="overlay" id="overlay" aria-hidden="true">
     <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">

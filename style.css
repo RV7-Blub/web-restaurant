@@ -489,3 +489,76 @@ footer { padding: 48px 0 36px; color: var(--muted); font-size: .9rem; }
 .soldout { display: inline-flex; align-items: center; height: 40px; padding: 0 14px; border-radius: 12px; background: #f3ece0; color: var(--muted); font-weight: 700; font-size: .85rem; }
 .food-card.is-out .food-art img { filter: grayscale(.85); opacity: .7; }
 .food-card.is-out:hover { transform: none; box-shadow: none; }
+
+/* ===== Detail menu & varian ===== */
+.art-btn { display: block; width: 100%; border-radius: 16px; cursor: zoom-in; }
+.name-btn { text-align: left; font: inherit; cursor: pointer; }
+.name-btn:hover { text-decoration: underline; text-decoration-color: var(--butter-deep); text-decoration-thickness: 3px; text-underline-offset: 4px; }
+.has-opts { display: inline-flex; align-items: center; gap: 4px; font-size: .78rem; font-weight: 700; color: var(--muted); margin-left: 6px; }
+.add-btn { position: relative; }
+.add-btn .n { position: absolute; top: -7px; right: -7px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 999px; background: var(--ink); color: var(--butter); font-size: .72rem; display: grid; place-items: center; }
+
+.dish-overlay { padding: 20px; }
+.dish {
+  position: relative; background: var(--bg); width: min(520px, 100%); max-height: calc(100vh - 40px);
+  border-radius: 28px; overflow: hidden; display: flex; flex-direction: column; box-shadow: var(--shadow-lg);
+  transform: scale(.88); opacity: 0; transform-origin: var(--ox, 50%) var(--oy, 50%);
+  transition: transform .32s var(--ease-spring), opacity .2s;
+}
+.dish-overlay.open .dish { transform: none; opacity: 1; }
+.dish-overlay.closing { transition-duration: .2s; }
+.dish-overlay.closing .dish { transform: scale(.94); opacity: 0; transition: transform .2s var(--ease-out), opacity .18s; }
+.dish-handle { display: none; }
+.dish-media { aspect-ratio: 16/9; max-height: 34vh; flex-shrink: 0; overflow: hidden; background: var(--cream); }
+.dish-media img, .dish-media svg { width: 100%; height: 100%; object-fit: cover; animation: kenburns 9s ease-out both; }
+@keyframes kenburns { from { transform: scale(1.08); } to { transform: scale(1); } }
+.dish-close { position: absolute; top: 14px; right: 14px; z-index: 2; box-shadow: var(--shadow); }
+.dish-body { padding: 18px 22px 8px; overflow-y: auto; flex: 1; overscroll-behavior: contain; }
+.dish-body h3 { font-size: 1.5rem; }
+.dish-body > p { color: var(--muted); margin: 4px 0 2px; font-size: .95rem; }
+.dish-meta { display: flex; gap: 12px; align-items: center; font-size: .88rem; color: var(--ink-soft); margin-bottom: 6px; }
+.og { border: 0; margin: 16px 0 0; }
+.og legend { font-weight: 800; font-size: .95rem; display: flex; gap: 8px; align-items: baseline; margin-bottom: 8px; width: 100%; }
+.og legend small { font-weight: 600; color: var(--muted); font-size: .78rem; }
+.og-opts { display: flex; flex-wrap: wrap; gap: 8px; }
+.oc { position: relative; }
+.oc input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.oc span {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 42px; padding: 0 14px; border-radius: 12px;
+  background: #fff; border: 2px solid var(--line); font-weight: 600; font-size: .92rem; cursor: pointer;
+  transition: border-color .2s, background .2s, transform .2s var(--ease-spring);
+}
+.oc span:hover { border-color: var(--butter-deep); }
+.oc span small { color: var(--muted); font-weight: 700; font-size: .78rem; }
+.oc input:checked + span { background: var(--butter-soft); border-color: var(--ink); }
+.oc input:checked + span::before { content: ''; width: 14px; height: 14px; border-radius: 50%; background: var(--ink) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff1b8' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6L9 17l-5-5'/%3E%3C/svg%3E") center/10px no-repeat; animation: bump .3s var(--ease-spring); }
+.oc input:focus-visible + span { outline: 3px solid var(--ink); outline-offset: 2px; }
+.oc input:active + span { transform: scale(.95); }
+.note-toggle { margin-top: 16px; font-weight: 700; font-size: .9rem; color: var(--ink-soft); display: inline-flex; gap: 6px; align-items: center; min-height: 40px; }
+.note-toggle:hover { color: var(--ink); }
+.note-wrap { margin-top: 6px; }
+.note-wrap input { width: 100%; min-height: 46px; border-radius: 12px; border: 2px solid var(--line); background: #fff; padding: 0 14px; }
+.note-wrap input:focus { outline: none; border-color: var(--butter-deep); box-shadow: 0 0 0 4px var(--butter-soft); }
+.dish-foot { display: flex; gap: 12px; padding: 14px 22px 18px; border-top: 1px solid var(--line); background: #fff; align-items: center; }
+.dish-add { flex: 1; justify-content: space-between; min-height: 50px; }
+.dish-price { font-variant-numeric: tabular-nums; }
+.dish-price.tick { animation: tick .3s var(--ease-spring); }
+@keyframes tick { 40% { transform: translateY(-3px) scale(1.06); } }
+.dish-out { margin-top: 14px; background: #f6dcd8; color: #8a2a21; padding: 10px 14px; border-radius: 12px; font-weight: 700; font-size: .9rem; }
+
+.cart-item .opt { display: block; color: var(--ink-soft); font-size: .8rem; line-height: 1.35; margin-top: 1px; }
+.cart-item .edit { font-size: .8rem; font-weight: 700; text-decoration: underline; color: var(--muted); padding: 2px 0; min-height: 24px; }
+.cart-item .edit:hover { color: var(--ink); }
+.review-row small { display: block; color: var(--muted); font-size: .82rem; }
+.toast-act { margin-left: 6px; padding: 6px 12px; border-radius: 10px; background: var(--butter); color: var(--ink); font-weight: 800; font-size: .85rem; }
+
+@media (max-width: 640px) {
+  .dish-overlay { padding: 0; place-items: end stretch; }
+  .dish { width: 100%; max-height: 90vh; border-radius: 26px 26px 0 0; transform: translateY(100%); opacity: 1; transition: transform .38s var(--ease-out); }
+  .dish-overlay.closing .dish { transform: translateY(100%); opacity: 1; transition: transform .22s var(--ease-out); }
+  .dish.dragging { transition: none; }
+  .dish-handle { display: grid; place-items: center; position: absolute; top: 0; left: 0; right: 0; height: 26px; z-index: 3; touch-action: none; cursor: grab; }
+  .dish-handle i { width: 44px; height: 5px; border-radius: 9px; background: rgba(255, 255, 255, .9); box-shadow: 0 1px 4px rgba(0, 0, 0, .25); }
+  .dish-media { max-height: 26vh; }
+  .dish-foot { padding-bottom: max(18px, env(safe-area-inset-bottom)); }
+}

@@ -11,6 +11,7 @@ Website e-commerce restoran bertema pastel dan kuning ringan, dibuat dengan HTML
 
 **Pesan (`pesan.html`)**
 - Menu dengan filter kategori dan pencarian
+- Detail menu & varian (level pedas, ukuran, manis, es, tambahan, catatan untuk dapur). Semua pilihan punya default, jadi tombol `+` tetap langsung menambah tanpa popup. Detail baru terbuka kalau foto/nama diketuk, atau lewat "Atur"/"Ubah". Di HP muncul sebagai bottom sheet yang bisa digeser ke bawah untuk menutup.
 - Keranjang (tersimpan di `localStorage`), kode promo, pajak dan layanan 10%
 - Konfirmasi: ambil di gerai atau diantar, dengan validasi form
 - Pembayaran: **QRIS** atau **transfer bank** (virtual account)

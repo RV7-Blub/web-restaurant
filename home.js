@@ -16,7 +16,7 @@ document.addEventListener('DOMContentLoaded', () => {
     <article class="food-card reveal" style="--d:${i * 0.08}s">
       <span class="tag">${icon('flame')} ${m.sold.toLocaleString('id-ID')} terjual</span>
       <span class="rank">#${m.best}</span>
-      <div class="food-art" style="background:${m.bg}">${photo(m)}</div>
+      <a class="art-btn" href="pesan.html#menu-${m.id}" aria-label="Lihat detail ${m.name}"><div class="food-art" style="background:${m.bg}">${photo(m)}</div></a>
       <div class="food-body">
         <span class="rating">${icon('star')} ${m.rating} · ${m.cat}</span>
         <h3>${m.name}</h3>

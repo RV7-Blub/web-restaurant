@@ -24,38 +24,44 @@ function renderChips() {
 function renderMenu() {
   const q = state.q.toLowerCase();
   const list = MENU.filter(m => (state.cat === 'Semua' || m.cat === state.cat) && (m.name + m.desc).toLowerCase().includes(q));
-  const cart = Cart.get();
   $('menuGrid').innerHTML = list.length ? list.map((m, i) => `
     <article class="food-card ${Stock.isOut(m.id) ? 'is-out' : ''}" style="--i:${i}">
       ${m.best ? `<span class="tag">${icon('flame')} Best seller</span>` : ''}
-      <div class="food-art" style="background:${m.bg}">${photo(m)}</div>
+      <button class="art-btn" data-detail="${m.id}" aria-label="Lihat detail ${m.name}"><div class="food-art" style="background:${m.bg}">${photo(m)}</div></button>
       <div class="food-body">
-        <span class="rating">${icon('star')} ${m.rating} · ${m.cat}</span>
-        <h3>${m.name}</h3>
+        <span class="rating">${icon('star')} ${m.rating} · ${m.cat}${groupsOf(m.id).length ? `<span class="has-opts">· bisa diatur</span>` : ''}</span>
+        <h3><button class="name-btn" data-detail="${m.id}">${m.name}</button></h3>
         <p>${m.desc}</p>
         <div class="food-meta">
           <span class="price">${rupiah(m.price)}</span>
-          <span data-ctrl="${m.id}">${ctrl(m, cart[m.id])}</span>
+          <span data-ctrl="${m.id}">${ctrl(m)}</span>
         </div>
       </div>
     </article>`).join('') : `<div class="empty">${icon('search')}<p style="margin-top:8px">Menu "${state.q}" belum ada. Coba kata lain.</p></div>`;
 }
-const ctrl = (m, n) => Stock.isOut(m.id) ? `<span class="soldout">Habis</span>` : n
-  ? `<span class="qty"><button data-dec="${m.id}" aria-label="Kurangi ${m.name}">${icon('minus')}</button><span>${n}</span><button data-inc="${m.id}" aria-label="Tambah ${m.name}">${icon('plus')}</button></span>`
-  : `<button class="add-btn" data-inc="${m.id}" aria-label="Tambah ${m.name} ke keranjang">${icon('plus')}</button>`;
+/* Tombol di kartu: + langsung menambah pilihan default (tanpa popup).
+   Kalau menu ini baru punya satu baris di keranjang, tampilkan stepper untuk baris itu. */
+function ctrl(m) {
+  if (Stock.isOut(m.id)) return `<span class="soldout">Habis</span>`;
+  const lines = Cart.linesOf(m.id), total = lines.reduce((a, [, l]) => a + l.qty, 0);
+  if (lines.length === 1) {
+    const [key, l] = lines[0];
+    return `<span class="qty"><button data-step="${esc(key)}" data-d="-1" aria-label="Kurangi ${m.name}">${icon('minus')}</button><span>${l.qty}</span><button data-step="${esc(key)}" data-d="1" aria-label="Tambah ${m.name}">${icon('plus')}</button></span>`;
+  }
+  return `<button class="add-btn" data-add="${m.id}" aria-label="Tambah ${m.name} ke keranjang${total ? `, sudah ${total} di keranjang` : ''}">${icon('plus')}${total ? `<span class="n">${total}</span>` : ''}</button>`;
+}
 function syncCtrls() {
-  const cart = Cart.get();
-  document.querySelectorAll('[data-ctrl]').forEach(el => { el.innerHTML = ctrl(MENU.find(m => m.id === el.dataset.ctrl), cart[el.dataset.ctrl]); });
+  document.querySelectorAll('[data-ctrl]').forEach(el => { el.innerHTML = ctrl(MENU.find(m => m.id === el.dataset.ctrl)); });
 }
 
 /* --- Keranjang --- */
 function renderCart() {
   const items = Cart.items();
   $('cartItems').innerHTML = items.length ? items.map(i => `
-    <div class="cart-item" data-row="${i.id}">
+    <div class="cart-item" data-row="${esc(i.key)}">
       <div class="cart-thumb" style="background:${i.bg}">${photo(i)}</div>
-      <div><h4>${i.name}</h4><small>${rupiah(i.price)} × ${i.qty}</small></div>
-      <span class="qty"><button data-dec="${i.id}" aria-label="Kurangi ${i.name}">${icon(i.qty === 1 ? 'trash' : 'minus')}</button><span>${i.qty}</span><button data-inc="${i.id}" aria-label="Tambah ${i.name}">${icon('plus')}</button></span>
+      <div><h4>${i.name}</h4>${i.opt || i.note ? `<span class="opt">${[i.opt, i.note && '“' + esc(i.note) + '”'].filter(Boolean).join(' · ')}</span>` : ''}<small>${rupiah(i.price)} × ${i.qty}</small>${groupsOf(i.id).length || i.note ? ` · <button class="edit" data-edit="${esc(i.key)}">Ubah</button>` : ''}</div>
+      <span class="qty"><button data-step="${esc(i.key)}" data-d="-1" aria-label="Kurangi ${i.name}">${icon(i.qty === 1 ? 'trash' : 'minus')}</button><span>${i.qty}</span><button data-step="${esc(i.key)}" data-d="1" aria-label="Tambah ${i.name}">${icon('plus')}</button></span>
     </div>`).join('') : `<div class="cart-empty">${foodArt('bowl', '#f3e6c4', '#fbf3de', '#fff')}<p><b>Keranjang masih kosong</b><br>Yuk pilih menu favoritmu dulu.</p></div>`;
   const t = totals();
   $('sSub').textContent = rupiah(t.sub);
@@ -70,24 +76,123 @@ function renderCart() {
   $('mobileBar').classList.toggle('show', n > 0 && !$('cartPanel').classList.contains('open'));
 }
 
-function changeQty(id, delta, srcEl) {
+function quickAdd(id, srcEl) {
   const item = MENU.find(m => m.id === id);
-  if (delta > 0) { flyToCart(srcEl, item); if (!Cart.get()[id]) toast(`${item.name} masuk keranjang`); }
-  const row = document.querySelector(`[data-row="${id}"]`);
-  if (delta < 0 && Cart.get()[id] === 1 && row && !REDUCED) {
-    row.classList.add('removing');
-    setTimeout(() => Cart.add(id, delta), 280);
-  } else Cart.add(id, delta);
+  flyToCart(srcEl, item);
+  const key = Cart.add(id);
+  toast(`${item.name} masuk keranjang`, groupsOf(id).length ? { label: 'Atur', fn: () => openDish(id, { key }) } : null);
+}
+function stepLine(key, d, srcEl) {
+  const line = Cart.get()[key]; if (!line) return;
+  if (d > 0) flyToCart(srcEl, MENU.find(m => m.id === line.id));
+  const row = [...document.querySelectorAll('.cart-item')].find(r => r.dataset.row === key);
+  if (d < 0 && line.qty === 1 && row && !REDUCED) { row.classList.add('removing'); setTimeout(() => Cart.step(key, d), 280); }
+  else Cart.step(key, d);
 }
 
 document.addEventListener('click', e => {
-  const inc = e.target.closest('[data-inc]'), dec = e.target.closest('[data-dec]');
-  if (inc) changeQty(inc.dataset.inc, 1, inc);
-  if (dec) changeQty(dec.dataset.dec, -1, dec);
+  const t = e.target.closest('[data-add],[data-step],[data-detail],[data-edit]'); if (!t) return;
+  if (t.dataset.add) quickAdd(t.dataset.add, t);
+  else if (t.dataset.step) stepLine(t.dataset.step, +t.dataset.d, t);
+  else if (t.dataset.detail) openDish(t.dataset.detail, { from: t });
+  else if (t.dataset.edit) { const l = Cart.get()[t.dataset.edit]; if (l) openDish(l.id, { key: t.dataset.edit, from: t }); }
 });
 document.addEventListener('cart:change', () => { renderCart(); syncCtrls(); });
 document.addEventListener('stock:change', () => { renderMenu(); renderCart(); });
 document.addEventListener('orders:change', paintTrack);
+
+/* ===== Detail menu (sheet) =====
+   Dibuka hanya kalau pelanggan sengaja mengetuk foto/nama, atau "Atur"/"Ubah".
+   Semua pilihan sudah terisi default, jadi cukup tekan Tambah. */
+const dish = { id: null, key: null, qty: 1, opts: {}, note: '', opener: null };
+function openDish(id, { key = null, from = null } = {}) {
+  const m = MENU.find(x => x.id === id); if (!m) return;
+  const line = key ? Cart.get()[key] : null;
+  Object.assign(dish, { id, key: line ? key : null, qty: line ? line.qty : 1, opts: line ? JSON.parse(JSON.stringify(line.opts)) : defaultOpts(id), note: line?.note || '', opener: from || document.activeElement });
+  const out = Stock.isOut(id);
+  document.querySelector('.toast')?.classList.remove('show');
+  $('dishMedia').innerHTML = photo(m, 'eager');
+  $('dishBody').innerHTML = `
+    <h3 id="dishName">${m.name}</h3>
+    <div class="dish-meta"><span class="rating">${icon('star')} ${m.rating}</span><span>${m.sold.toLocaleString('id-ID')} terjual</span><span>${rupiah(m.price)}</span></div>
+    <p>${m.desc}</p>
+    ${groupsOf(id).map(g => `<fieldset class="og"><legend>${g.label}<small>${g.type === 'one' ? 'pilih 1' : 'opsional'}</small></legend><div class="og-opts">
+      ${g.options.map(o => `<label class="oc"><input type="${g.type === 'one' ? 'radio' : 'checkbox'}" name="g-${g.id}" value="${o.id}" ${[].concat(dish.opts[g.id]).includes(o.id) ? 'checked' : ''}><span>${o.label}${o.price ? `<small>+${rupiah(o.price)}</small>` : ''}</span></label>`).join('')}
+    </div></fieldset>`).join('')}
+    ${dish.note ? '' : `<button class="note-toggle" id="noteToggle" aria-expanded="false">${icon('plus')} Tambah catatan untuk dapur</button>`}
+    <div class="note-wrap" id="noteWrap" ${dish.note ? '' : 'hidden'}><label for="dishNote" style="position:absolute;left:-9999px">Catatan untuk dapur</label><input id="dishNote" maxlength="80" placeholder="Misal: sambal dipisah" value="${esc(dish.note)}"></div>
+    ${out ? `<div class="dish-out">Menu ini sedang habis.</div>` : ''}`;
+  $('dishAddLabel').textContent = dish.key ? 'Simpan' : 'Tambah';
+  $('dishAdd').disabled = out;
+  $('dishQty').style.visibility = out ? 'hidden' : 'visible';
+  paintDish(false);
+  // animasi muncul dari kartu yang diketuk
+  const ov = $('dishOverlay'), box = $('dish');
+  ov.classList.remove('closing'); ov.classList.add('open'); ov.setAttribute('aria-hidden', 'false');
+  const r = from?.getBoundingClientRect?.(), b = box.getBoundingClientRect();
+  if (r) { box.style.setProperty('--ox', (r.left + r.width / 2 - b.left) + 'px'); box.style.setProperty('--oy', (r.top + r.height / 2 - b.top) + 'px'); }
+  document.body.style.overflow = 'hidden';
+  $('dishBody').scrollTop = 0;
+  setTimeout(() => $('dishClose').focus(), 60);
+  if (location.hash !== '#menu-' + id) history.replaceState(null, '', '#menu-' + id);
+}
+function closeDish() {
+  const ov = $('dishOverlay'); if (!ov.classList.contains('open')) return;
+  ov.classList.remove('open'); ov.classList.add('closing'); ov.setAttribute('aria-hidden', 'true');
+  $('dish').style.transform = '';
+  document.body.style.overflow = '';
+  setTimeout(() => ov.classList.remove('closing'), 230);
+  history.replaceState(null, '', location.pathname);
+  if (dish.opener && document.contains(dish.opener)) dish.opener.focus();
+}
+function paintDish(tick = true) {
+  const unit = unitPrice(dish.id, dish.opts);
+  $('dishN').textContent = dish.qty;
+  $('dishMinus').disabled = dish.qty <= 1;
+  const pr = $('dishPrice'); pr.textContent = rupiah(unit * dish.qty);
+  if (tick && !REDUCED) { pr.classList.remove('tick'); void pr.offsetWidth; pr.classList.add('tick'); }
+}
+function commitDish() {
+  const note = $('dishNote')?.value || '', m = MENU.find(x => x.id === dish.id);
+  if (dish.key) { Cart.replace(dish.key, dish.id, dish.qty, dish.opts, note); toast(`${m.name} diperbarui`); }
+  else { flyToCart($('dishAdd'), m); Cart.add(dish.id, dish.qty, dish.opts, note); toast(`${dish.qty}× ${m.name} masuk keranjang`); }
+  dish.opener = null;
+  closeDish();
+}
+function initDish() {
+  const ov = $('dishOverlay'), box = $('dish');
+  $('dishBody').addEventListener('change', e => {
+    const inp = e.target; if (!inp.name?.startsWith('g-')) return;
+    const gid = inp.name.slice(2), g = groupsOf(dish.id).find(x => x.id === gid);
+    dish.opts[gid] = g.type === 'one' ? inp.value : [...$('dishBody').querySelectorAll(`input[name="g-${gid}"]:checked`)].map(x => x.value);
+    paintDish();
+  });
+  $('dishBody').addEventListener('click', e => {
+    const t = e.target.closest('#noteToggle');
+    if (t) { $('noteWrap').hidden = false; t.remove(); $('dishNote').focus(); }
+  });
+  $('dishBody').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'dishNote' && !e.isComposing) { e.preventDefault(); commitDish(); } });
+  $('dishMinus').addEventListener('click', () => { dish.qty = Math.max(1, dish.qty - 1); paintDish(); });
+  $('dishPlus').addEventListener('click', () => { dish.qty = Math.min(20, dish.qty + 1); paintDish(); });
+  $('dishAdd').addEventListener('click', commitDish);
+  $('dishClose').addEventListener('click', closeDish);
+  ov.addEventListener('click', e => { if (e.target === ov) closeDish(); });
+  // fokus tetap di dalam sheet
+  box.addEventListener('keydown', e => {
+    if (e.key === 'Escape') { e.stopPropagation(); closeDish(); return; }
+    if (e.key !== 'Tab') return;
+    const f = [...box.querySelectorAll('button:not([disabled]), input')].filter(x => x.offsetParent !== null && !(x.type === 'radio' && !x.checked));
+    const first = f[0], last = f[f.length - 1];
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+  });
+  // geser ke bawah untuk menutup (mobile)
+  let y0 = null, dy = 0;
+  const startDrag = e => { if (!matchMedia('(max-width:640px)').matches) return; y0 = e.clientY; dy = 0; box.classList.add('dragging'); e.currentTarget.setPointerCapture?.(e.pointerId); };
+  const moveDrag = e => { if (y0 === null) return; dy = Math.max(0, e.clientY - y0); box.style.transform = `translateY(${dy}px)`; };
+  const endDrag = () => { if (y0 === null) return; box.classList.remove('dragging'); y0 = null; if (dy > 110) closeDish(); else box.style.transform = ''; };
+  [$('dishHandle'), $('dishMedia')].forEach(el => { el.addEventListener('pointerdown', startDrag); el.addEventListener('pointermove', moveDrag); el.addEventListener('pointerup', endDrag); el.addEventListener('pointercancel', endDrag); });
+}
 
 /* --- Promo --- */
 function applyPromo() {
@@ -140,7 +245,7 @@ function renderStep() {
 
   if (s === 0) {
     body.innerHTML = `<div class="${dir}"><div class="review-list">${Cart.items().map(i => `
-      <div class="review-row"><span><b>${i.qty}×</b> ${i.name}</span><span>${rupiah(i.price * i.qty)}</span></div>`).join('')}</div>${summaryHTML()}</div>`;
+      <div class="review-row"><span><b>${i.qty}×</b> ${i.name}${i.opt || i.note ? `<small>${[i.opt, i.note && '“' + esc(i.note) + '”'].filter(Boolean).join(' · ')}</small>` : ''}</span><span>${rupiah(i.price * i.qty)}</span></div>`).join('')}</div>${summaryHTML()}</div>`;
     $('nextBtn').innerHTML = `Isi data pemesan ${icon('arrow')}`;
   }
 
@@ -306,7 +411,7 @@ function saveOrder() {
   const t = totals(), o = state.order;
   Orders.add({
     id: state.orderId, at: Date.now(), status: 'baru', log: [{ status: 'baru', at: Date.now() }],
-    items: Cart.items().map(i => ({ id: i.id, name: i.name, price: i.price, qty: i.qty })),
+    items: Cart.items().map(i => ({ id: i.id, name: i.name, price: i.price, qty: i.qty, opt: i.opt, note: i.note })),
     sub: t.sub, disc: t.disc, tax: t.tax, ship: t.ship, total: t.total, promo: state.promo?.code || null,
     name: o.name, phone: o.phone, mode: o.mode, addr: o.mode === 'antar' ? o.addr : '', note: o.note, outlet: o.outlet,
     pay: state.pay, bank: state.pay === 'transfer' ? state.bank : null
@@ -338,7 +443,8 @@ function confetti() {
 /* --- Init --- */
 document.addEventListener('DOMContentLoaded', () => {
   splitWords($('orderTitle'));
-  renderChips(); renderMenu(); renderCart();
+  renderChips(); renderMenu(); renderCart(); initDish();
+  const deep = location.hash.match(/^#menu-(\w+)$/); if (deep) setTimeout(() => openDish(deep[1]), 350);
   $('chips').addEventListener('click', e => { const c = e.target.closest('[data-cat]'); if (!c) return; state.cat = c.dataset.cat; renderChips(); renderMenu(); });
   let deb; $('search').addEventListener('input', e => { clearTimeout(deb); deb = setTimeout(() => { state.q = e.target.value.trim(); renderMenu(); }, 180); });
   $('applyPromo').addEventListener('click', applyPromo);
@@ -349,7 +455,7 @@ document.addEventListener('DOMContentLoaded', () => {
   $('checkoutBtn').addEventListener('click', openModal);
   $('closeModal').addEventListener('click', closeModal);
   $('overlay').addEventListener('click', e => { if (e.target.id === 'overlay') closeModal(); });
-  document.addEventListener('keydown', e => { if (e.key === 'Escape') $('overlay').classList.contains('open') ? closeModal() : closeCart(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') $('dishOverlay').classList.contains('open') ? closeDish() : $('overlay').classList.contains('open') ? closeModal() : closeCart(); });
   $('nextBtn').addEventListener('click', next);
   $('backBtn').addEventListener('click', back);
 });

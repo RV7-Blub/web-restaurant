@@ -124,16 +124,83 @@ const rupiah = n => 'Rp' + Math.round(n).toLocaleString('id-ID');
 const isOpen = o => { const h = new Date().getHours(); return h >= o.hours[0] && h < o.hours[1]; };
 const pad = n => String(n).padStart(2, '0');
 
-/* --- Keranjang (localStorage) --- */
+/* --- Varian menu ---
+   Semua grup punya pilihan default, jadi tombol + bisa langsung menambah tanpa membuka detail. */
+const opt = (id, label, price = 0) => ({ id, label, price });
+const G = {
+  pedas: (def = '1') => ({ id: 'pedas', label: 'Level pedas', type: 'one', def, options: [opt('0', 'Tidak pedas'), opt('1', 'Sedang'), opt('2', 'Pedas'), opt('3', 'Ekstra pedas')] }),
+  nasi: () => ({ id: 'nasi', label: 'Porsi nasi', type: 'one', def: 'n', options: [opt('n', 'Normal'), opt('p', 'Tambah nasi', 5000)] }),
+  ukuran: (add = 6000) => ({ id: 'ukuran', label: 'Ukuran', type: 'one', def: 'r', options: [opt('r', 'Reguler'), opt('b', 'Besar', add)] }),
+  gula: () => ({ id: 'gula', label: 'Manis', type: 'one', def: 'n', options: [opt('n', 'Normal'), opt('k', 'Kurang manis'), opt('t', 'Tanpa gula')] }),
+  es: () => ({ id: 'es', label: 'Es', type: 'one', def: 'n', options: [opt('n', 'Normal'), opt('s', 'Sedikit es'), opt('t', 'Tanpa es')] }),
+  extra: options => ({ id: 'extra', label: 'Tambahan', type: 'many', def: [], options })
+};
+const VARIANTS = {
+  m1: [G.nasi(), G.extra([opt('telur', 'Telur ceplok', 5000), opt('keju', 'Keju leleh', 6000)])],
+  m2: [G.pedas(), G.extra([opt('telur', 'Telur ceplok', 5000), opt('bakso', 'Bakso', 6000)])],
+  m3: [G.pedas(), G.extra([opt('lontong', 'Lontong', 5000), opt('kulit', 'Sate kulit 5 tusuk', 8000)])],
+  m4: [G.pedas()],
+  m5: [G.extra([opt('urat', 'Bakso urat', 8000), opt('tahu', 'Tahu bakso', 4000)])],
+  m6: [G.pedas('2'), G.nasi(), G.extra([opt('keju', 'Keju dobel', 6000)])],
+  d1: [G.ukuran(), G.gula(), G.es()],
+  d2: [G.ukuran(), G.gula(), G.es()],
+  d3: [G.ukuran(), G.gula(), G.es()],
+  d4: [G.ukuran(), G.gula()],
+  s2: [G.extra([opt('eskrim', 'Tambah es krim', 7000)])],
+  s3: [G.extra([opt('keju', 'Keju parut', 5000), opt('coklat', 'Meses cokelat', 4000)])],
+  c1: [G.ukuran(8000)],
+  c2: [G.pedas()],
+  c3: [{ id: 'topping', label: 'Topping', type: 'one', def: 'keju', options: [opt('keju', 'Keju'), opt('coklat', 'Cokelat'), opt('dua', 'Keju + cokelat', 4000)] }]
+};
+const groupsOf = id => VARIANTS[id] || [];
+const defaultOpts = id => Object.fromEntries(groupsOf(id).map(g => [g.id, Array.isArray(g.def) ? [...g.def] : g.def]));
+function unitPrice(id, opts) {
+  const m = MENU.find(x => x.id === id); let p = m ? m.price : 0;
+  groupsOf(id).forEach(g => [].concat(opts?.[g.id] ?? []).forEach(v => { p += g.options.find(o => o.id === v)?.price || 0; }));
+  return p;
+}
+/* Ringkasan pilihan yang berbeda dari default, supaya baris keranjang tetap bersih */
+function optSummary(id, opts) {
+  return groupsOf(id).flatMap(g => {
+    const v = opts?.[g.id];
+    if (g.type === 'many') return [].concat(v || []).map(x => '+' + (g.options.find(o => o.id === x)?.label || x));
+    return v && v !== g.def ? [g.options.find(o => o.id === v)?.label || v] : [];
+  }).join(' · ');
+}
+const lineKey = (id, opts, note = '') => id + '|' + groupsOf(id).map(g => [].concat(opts?.[g.id] ?? []).sort().join('+')).join('/') + '|' + note.trim().toLowerCase();
+
+/* --- Keranjang (localStorage), per baris: menu + varian + catatan --- */
 const Cart = {
   key: 'dapursenja_cart',
-  get() { try { return JSON.parse(localStorage.getItem(this.key)) || {}; } catch { return {}; } },
+  get() {
+    let c; try { c = JSON.parse(localStorage.getItem(this.key)) || {}; } catch { c = {}; }
+    // format lama { id: qty } -> baris dengan pilihan default
+    for (const k of Object.keys(c)) if (typeof c[k] === 'number') { const id = k, qty = c[k]; delete c[k]; c[lineKey(id, defaultOpts(id))] = { id, qty, opts: defaultOpts(id), note: '' }; }
+    return c;
+  },
   set(c) { localStorage.setItem(this.key, JSON.stringify(c)); notifyTabs(this.key); document.dispatchEvent(new CustomEvent('cart:change')); },
-  add(id, n = 1) { const c = this.get(); c[id] = (c[id] || 0) + n; if (c[id] <= 0) delete c[id]; this.set(c); },
-  remove(id) { const c = this.get(); delete c[id]; this.set(c); },
+  add(id, n = 1, opts = null, note = '') {
+    const c = this.get(), o = opts || defaultOpts(id), k = lineKey(id, o, note);
+    c[k] = c[k] ? { ...c[k], qty: c[k].qty + n } : { id, qty: n, opts: o, note: note.trim() };
+    if (c[k].qty <= 0) delete c[k];
+    this.set(c); return k;
+  },
+  step(key, n) { const c = this.get(); if (!c[key]) return; c[key].qty += n; if (c[key].qty <= 0) delete c[key]; this.set(c); },
+  replace(oldKey, id, qty, opts, note = '') {
+    const c = this.get(); delete c[oldKey];
+    const k = lineKey(id, opts, note);
+    c[k] = c[k] ? { ...c[k], qty: c[k].qty + qty } : { id, qty, opts, note: note.trim() };
+    this.set(c); return k;
+  },
   clear() { this.set({}); },
-  count() { return Object.values(this.get()).reduce((a, b) => a + b, 0); },
-  items() { const c = this.get(); return Object.keys(c).map(id => ({ ...MENU.find(m => m.id === id), qty: c[id] })).filter(i => i.name); },
+  count() { return Object.values(this.get()).reduce((a, l) => a + l.qty, 0); },
+  linesOf(id) { return Object.entries(this.get()).filter(([, l]) => l.id === id); },
+  items() {
+    return Object.entries(this.get()).map(([key, l]) => {
+      const m = MENU.find(x => x.id === l.id); if (!m) return null;
+      return { ...m, key, qty: l.qty, opts: l.opts, note: l.note || '', price: unitPrice(l.id, l.opts), opt: optSummary(l.id, l.opts) };
+    }).filter(Boolean);
+  },
   subtotal() { return this.items().reduce((a, i) => a + i.price * i.qty, 0); }
 };
 
@@ -148,15 +215,16 @@ function syncBadge(bump = false) {
 }
 document.addEventListener('cart:change', () => syncBadge(true));
 
-/* --- Toast --- */
+/* --- Toast (bisa punya satu tombol aksi, misal "Atur") --- */
 let toastTimer;
-function toast(msg) {
+function toast(msg, action) {
   let t = document.querySelector('.toast');
   if (!t) { t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); t.setAttribute('aria-live', 'polite'); document.body.appendChild(t); }
-  t.innerHTML = icon('check') + `<span>${msg}</span>`;
+  t.innerHTML = icon('check') + `<span>${msg}</span>` + (action ? `<button class="toast-act">${action.label}</button>` : '');
+  if (action) t.querySelector('.toast-act').onclick = () => { t.classList.remove('show'); action.fn(); };
   t.classList.add('show');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
+  toastTimer = setTimeout(() => t.classList.remove('show'), action ? 3800 : 2200);
 }
 
 /* --- Animasi terbang ke keranjang --- */

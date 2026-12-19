@@ -165,6 +165,9 @@ function renderRecent() {
     </button>`).join('')}</div>` : `<p class="sub">Belum ada pesanan.</p>`;
 }
 
+/* Varian & catatan per item, supaya dapur tahu persis pesanannya */
+const itemExtra = i => i.opt || i.note ? `<small class="iopt">${[i.opt, i.note && '“' + esc(i.note) + '”'].filter(Boolean).map(x => x === i.opt ? esc(x) : x).join(' · ')}</small>` : '';
+
 /* ---------- Pesanan (kanban) ---------- */
 const NEXT = { baru: ['dimasak', 'Mulai masak'], dimasak: ['siap', 'Tandai siap'], siap: ['selesai', 'Selesai'] };
 function orderCard(o, fresh) {
@@ -173,7 +176,7 @@ function orderCard(o, fresh) {
   return `<article class="ocard ${fresh ? 'fresh' : ''}" data-card="${o.id}">
     <div class="top"><b>${o.id}</b><small>${timeStr(o.at)} · ${ago(o.at)}</small></div>
     <div><span class="who">${esc(o.name)}</span> <span class="meta">· ${o.mode === 'antar' ? 'Diantar' : 'Ambil'} · ${outletName(o.outlet)}</span></div>
-    <ul>${o.items.map(i => `<li>${i.qty}× ${i.name}</li>`).join('')}</ul>
+    <ul>${o.items.map(i => `<li>${i.qty}× ${i.name}${itemExtra(i)}</li>`).join('')}</ul>
     ${o.note ? `<div class="meta">Catatan: ${esc(o.note)}</div>` : ''}
     <div class="foot"><b>${rupiah(o.total)}</b><span class="meta">${payLabel(o)}</span></div>
     <div class="acts">
@@ -219,7 +222,7 @@ function openDrawer(id) {
   $('dTitle').textContent = o.id;
   $('dBody').innerHTML = `
     <div><span class="pill ${o.status}">${icon(STATUS[o.status].icon)} ${STATUS[o.status].label}</span> ${o.demo ? '<span class="pill" style="background:var(--lilac)">Data contoh</span>' : ''}</div>
-    <div class="dl">${o.items.map(i => `<div><span>${i.qty}× ${i.name}</span><span>${rupiah(i.price * i.qty)}</span></div>`).join('')}</div>
+    <div class="dl">${o.items.map(i => `<div><span>${i.qty}× ${i.name}${itemExtra(i)}</span><span>${rupiah(i.price * i.qty)}</span></div>`).join('')}</div>
     <div class="dl">
       <div><span>Subtotal</span><span>${rupiah(o.sub)}</span></div>
       ${o.disc ? `<div><span>Diskon ${o.promo ? '(' + esc(o.promo) + ')' : ''}</span><span>-${rupiah(o.disc)}</span></div>` : ''}

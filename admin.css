@@ -190,3 +190,4 @@
 @media (max-width: 520px) { .kpis { grid-template-columns: 1fr 1fr; gap: 10px; } .kpi b { font-size: 1.35rem; } .side-link [data-icon] + span { display: none; } }
 .side-link > [data-icon] { display: grid; flex-shrink: 0; }
 .ocard .top b { white-space: nowrap; } .ocard .top small { text-align: right; }
+.iopt { display: block; color: var(--muted); font-size: .78rem; line-height: 1.35; }
