@@ -335,9 +335,39 @@ const Stock = {
   toggle(id) { const s = this.get(); s[id] ? delete s[id] : s[id] = true; localStorage.setItem(this.key, JSON.stringify(s)); notifyTabs(this.key); document.dispatchEvent(new CustomEvent('stock:change')); }
 };
 
+/* Pesanan milik perangkat ini. Semua pesanan (termasuk punya orang lain) ada di Orders,
+   jadi halaman "Pesanan saya" hanya menampilkan ID yang tercatat di sini. */
+const ACTIVE_ST = ['baru', 'dimasak', 'siap'];
+const MyOrders = {
+  key: 'dapursenja_myorders',
+  ids() { try { return JSON.parse(localStorage.getItem(this.key)) || []; } catch { return []; } },
+  set(ids) { localStorage.setItem(this.key, JSON.stringify(ids)); notifyTabs(this.key); document.dispatchEvent(new CustomEvent('myorders:change')); },
+  add(id) { this.set([id, ...this.ids().filter(x => x !== id)]); },
+  remove(id) { this.set(this.ids().filter(x => x !== id)); },
+  has(id) { return this.ids().includes(id); },
+  list() { const all = Orders.all(); return this.ids().map(id => all.find(o => o.id === id)).filter(Boolean).sort((a, b) => b.at - a.at); },
+  active() { return this.list().filter(o => ACTIVE_ST.includes(o.status)); }
+};
+/* Data pemesan terakhir, supaya checkout berikutnya tidak perlu mengetik ulang */
+const Profile = {
+  key: 'dapursenja_me',
+  get() { try { return JSON.parse(localStorage.getItem(this.key)) || null; } catch { return null; } },
+  set(p) { localStorage.setItem(this.key, JSON.stringify(p)); },
+  clear() { localStorage.removeItem(this.key); }
+};
+/* Badge jumlah pesanan aktif di tombol "Pesanan saya" */
+function syncOrdersBadge() {
+  const n = MyOrders.active().length;
+  document.querySelectorAll('.orders-badge').forEach(b => { b.textContent = n; b.classList.toggle('show', n > 0); });
+  document.querySelectorAll('.orders-link').forEach(a => a.setAttribute('aria-label', n ? `Pesanan saya, ${n} sedang berjalan` : 'Pesanan saya'));
+}
+document.addEventListener('orders:change', syncOrdersBadge);
+document.addEventListener('myorders:change', syncOrdersBadge);
+document.addEventListener('DOMContentLoaded', syncOrdersBadge);
+
 /* Perubahan dari tab lain (admin <-> pelanggan).
    Pakai event storage + BroadcastChannel + cek berkala, karena tidak semua browser mengirim event storage. */
-const SYNC = { [Orders.key]: 'orders:change', [Stock.key]: 'stock:change', [Cart.key]: 'cart:change' };
+const SYNC = { [Orders.key]: 'orders:change', [Stock.key]: 'stock:change', [Cart.key]: 'cart:change', [MyOrders.key]: 'myorders:change' };
 const lastRaw = {};
 Object.keys(SYNC).forEach(k => lastRaw[k] = localStorage.getItem(k));
 const bc = 'BroadcastChannel' in window ? new BroadcastChannel('dapursenja') : null;

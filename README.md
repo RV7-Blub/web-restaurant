@@ -16,6 +16,14 @@ Website e-commerce restoran bertema pastel dan kuning ringan, dibuat dengan HTML
 - Konfirmasi: ambil di gerai atau diantar, dengan validasi form
 - Pembayaran: **QRIS** atau **transfer bank** (virtual account)
 - Halaman sukses dengan status pesanan yang diperbarui langsung dari admin
+- Data pemesan (nama, WhatsApp, alamat) diisi otomatis dari pesanan terakhir di perangkat yang sama
+
+**Pesanan saya (`pesanan.html`)**
+- Pesanan yang sedang berjalan: pelacak status (Dibayar → Dimasak → Siap/Diantar → Selesai) lengkap dengan jam tiap tahap, perkiraan waktu siap/tiba, dan notifikasi saat dapur mengubah status
+- Riwayat pesanan (filter selesai / dibatalkan), rincian biaya, dan tombol **Pesan lagi** yang memasukkan item yang sama (beserta variannya) ke keranjang
+- Pesanan bisa dibatalkan sendiri selama belum dimasak
+- Lacak pesanan dari perangkat lain dengan nomor pesanan + 4 digit terakhir nomor WhatsApp
+- Hanya menampilkan pesanan milik perangkat ini, dan riwayatnya bisa dihapus dari perangkat
 
 **Admin (`admin.html`)**
 - Masuk dengan PIN demo `1234` (hanya untuk demo, bukan pengamanan sungguhan)
@@ -46,6 +54,7 @@ Lalu buka `http://localhost:5220`.
 |---|---|
 | `index.html`, `home.js` | Halaman beranda |
 | `pesan.html`, `pesan.js` | Menu, keranjang, checkout |
+| `pesanan.html`, `pesanan.js`, `pesanan.css` | Pesanan saya: lacak status, riwayat, pesan lagi |
 | `admin.html`, `admin.js`, `admin.css` | Dashboard admin |
 | `shared.js` | Data menu, gerai, event, keranjang, pesanan, stok, ikon |
 | `photos.js` | Daftar foto beserta kredit dan lisensinya |

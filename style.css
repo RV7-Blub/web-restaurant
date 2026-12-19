@@ -562,3 +562,16 @@ footer { padding: 48px 0 36px; color: var(--muted); font-size: .9rem; }
   .dish-media { max-height: 26vh; }
   .dish-foot { padding-bottom: max(18px, env(safe-area-inset-bottom)); }
 }
+
+/* ===== Tombol "Pesanan saya" di navbar ===== */
+.nav-links a.orders-link { position: relative; display: inline-flex; align-items: center; gap: 8px; }
+.orders-link > [data-icon] { display: grid; }
+.orders-link .icon { width: 19px; height: 19px; }
+.orders-badge { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: var(--ink); color: var(--butter); font-size: .72rem; font-weight: 800; display: none; place-items: center; }
+.orders-badge.show { display: grid; animation: bump .5s var(--ease-spring); }
+@media (min-width: 641px) { .orders-link > [data-icon] { display: none; } }
+@media (max-width: 640px) {
+  .nav-links a.orders-link { width: 44px; height: 44px; padding: 0; justify-content: center; border-radius: 50%; background: #fff; border: 2px solid var(--line); }
+  .orders-link .ol-txt { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .orders-badge { position: absolute; top: -6px; right: -6px; }
+}

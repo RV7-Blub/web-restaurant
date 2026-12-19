@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pesanan saya · Dapur Senja</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="pesanan.css">
+</head>
+<body>
+  <nav class="nav">
+    <div class="container nav-inner">
+      <a href="index.html" class="logo" aria-label="Dapur Senja, beranda">
+        <span class="logo-mark" data-icon="chef"></span> Dapur Senja
+      </a>
+      <div class="nav-links">
+        <a href="index.html">Beranda</a>
+        <a href="pesan.html">Pesan</a>
+        <a href="pesanan.html" class="orders-link active" aria-current="page" aria-label="Pesanan saya"><span data-icon="bag"></span><span class="ol-txt">Pesanan saya</span><span class="orders-badge">0</span></a>
+        <a href="pesan.html#keranjang" class="cart-btn" aria-label="Buka keranjang">
+          <span data-icon="cart"></span><span class="cart-badge">0</span>
+        </a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container my-wrap">
+    <section class="order-hero">
+      <span class="eyebrow reveal" data-icon="bag"> Pesanan saya</span>
+      <h1 id="myTitle">Pantau pesananmu di sini</h1>
+      <p class="reveal my-lead" style="--d:.3s">Status diperbarui langsung oleh dapur. Halaman ini boleh ditutup, pesananmu tetap tersimpan di perangkat ini.</p>
+    </section>
+
+    <div class="my-layout">
+      <div>
+        <section aria-labelledby="hActive" id="activeSec">
+          <h2 class="my-h" id="hActive">Sedang berjalan <em id="nActive"></em></h2>
+          <div id="activeList" class="my-active"></div>
+        </section>
+
+        <section aria-labelledby="hPast" id="pastSec">
+          <div class="my-h-row">
+            <h2 class="my-h" id="hPast">Riwayat <em id="nPast"></em></h2>
+            <div class="chips" id="pastFilter" role="group" aria-label="Filter riwayat">
+              <button class="chip active" data-pf="semua" aria-pressed="true">Semua</button>
+              <button class="chip" data-pf="selesai" aria-pressed="false">Selesai</button>
+              <button class="chip" data-pf="batal" aria-pressed="false">Dibatalkan</button>
+            </div>
+          </div>
+          <div id="pastList" class="my-past"></div>
+        </section>
+
+        <div id="emptyAll" class="my-empty" hidden>
+          <div class="my-empty-art" id="emptyArt"></div>
+          <h2>Belum ada pesanan</h2>
+          <p>Pesanan yang kamu buat dari perangkat ini akan muncul di sini, lengkap dengan statusnya.</p>
+          <a href="pesan.html" class="btn btn-primary">Mulai pesan <span data-icon="arrow"></span></a>
+        </div>
+      </div>
+
+      <aside class="my-side">
+        <form class="my-card" id="trackForm" novalidate>
+          <h3>Lacak pesanan</h3>
+          <p class="sub">Pesan dari perangkat lain? Masukkan nomor pesanan dan 4 digit terakhir nomor WhatsApp-mu.</p>
+          <div class="field" id="ffTid">
+            <label for="tId">Nomor pesanan</label>
+            <input id="tId" placeholder="DS-12345678" autocomplete="off" autocapitalize="characters" spellcheck="false">
+          </div>
+          <div class="field" id="ffTph">
+            <label for="tPh">4 digit terakhir WhatsApp</label>
+            <input id="tPh" inputmode="numeric" maxlength="4" placeholder="••••" autocomplete="off">
+            <div class="err" id="tErr" role="alert">Pesanan tidak ditemukan. Cek lagi nomornya.</div>
+          </div>
+          <button class="btn btn-dark btn-block" type="submit"><span data-icon="search"></span> Lacak</button>
+        </form>
+
+        <div class="my-card my-privacy">
+          <h3>Data di perangkat ini</h3>
+          <p class="sub">Riwayat pesanan dan data pemesan (nama, WhatsApp, alamat) hanya disimpan di browser ini, dipakai untuk mengisi otomatis saat pesan lagi.</p>
+          <button class="link-btn" id="forgetBtn" type="button">Hapus riwayat dari perangkat ini</button>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <footer>
+    <div class="container footer-inner">
+      <span>© 2026 Dapur Senja. Website demo.</span>
+      <span>Buka setiap hari · 08.00 – 23.00</span>
+    </div>
+  </footer>
+
+  <script src="photos.js"></script>
+  <script src="shared.js"></script>
+  <script src="pesanan.js"></script>
+</body>
+</html>

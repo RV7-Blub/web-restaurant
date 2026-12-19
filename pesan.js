@@ -306,7 +306,9 @@ function renderStep() {
         <div class="track-step" data-st="siap"><i>${icon(state.order.mode === 'antar' ? 'bike' : 'store')}</i>${state.order.mode === 'antar' ? 'Diantar' : 'Siap diambil'}</div>
         <div class="track-step" data-st="selesai"><i>${icon('sparkle')}</i>Selesai</div>
       </div>
-      <p class="demo-note" id="trackNote" aria-live="polite">Status diperbarui langsung oleh dapur dari halaman admin.</p></div>`;
+      <p class="demo-note" id="trackNote" aria-live="polite">Status diperbarui langsung oleh dapur dari halaman admin.</p>
+      <a class="btn btn-ghost" href="pesanan.html#${id}" style="margin-top:14px">${icon('bag')} Pantau di Pesanan saya</a>
+      <p class="demo-note">Halaman ini boleh ditutup, status pesanan tetap bisa dicek di menu <b>Pesanan saya</b>.</p></div>`;
     $('nextBtn').innerHTML = `Kembali ke beranda`;
     paintTrack();
     confetti();
@@ -411,11 +413,13 @@ function saveOrder() {
   const t = totals(), o = state.order;
   Orders.add({
     id: state.orderId, at: Date.now(), status: 'baru', log: [{ status: 'baru', at: Date.now() }],
-    items: Cart.items().map(i => ({ id: i.id, name: i.name, price: i.price, qty: i.qty, opt: i.opt, note: i.note })),
+    items: Cart.items().map(i => ({ id: i.id, name: i.name, price: i.price, qty: i.qty, opt: i.opt, opts: i.opts, note: i.note })),
     sub: t.sub, disc: t.disc, tax: t.tax, ship: t.ship, total: t.total, promo: state.promo?.code || null,
     name: o.name, phone: o.phone, mode: o.mode, addr: o.mode === 'antar' ? o.addr : '', note: o.note, outlet: o.outlet,
     pay: state.pay, bank: state.pay === 'transfer' ? state.bank : null
   });
+  MyOrders.add(state.orderId);
+  Profile.set({ name: o.name, phone: o.phone, mode: o.mode, outlet: o.outlet, addr: o.addr });
 }
 function paintTrack() {
   const track = $('track'); if (!track || !state.orderId) return;
@@ -443,7 +447,10 @@ function confetti() {
 /* --- Init --- */
 document.addEventListener('DOMContentLoaded', () => {
   splitWords($('orderTitle'));
+  // Isi otomatis data pemesan dari pesanan terakhir di perangkat ini
+  const me = Profile.get(); if (me) Object.assign(state.order, { name: me.name || '', phone: me.phone || '', mode: me.mode || 'ambil', outlet: me.outlet || 1, addr: me.addr || '' });
   renderChips(); renderMenu(); renderCart(); initDish();
+  if (location.hash === '#keranjang') { history.replaceState(null, '', location.pathname); setTimeout(openCart, 400); }
   const deep = location.hash.match(/^#menu-(\w+)$/); if (deep) setTimeout(() => openDish(deep[1]), 350);
   $('chips').addEventListener('click', e => { const c = e.target.closest('[data-cat]'); if (!c) return; state.cat = c.dataset.cat; renderChips(); renderMenu(); });
   let deb; $('search').addEventListener('input', e => { clearTimeout(deb); deb = setTimeout(() => { state.q = e.target.value.trim(); renderMenu(); }, 180); });
