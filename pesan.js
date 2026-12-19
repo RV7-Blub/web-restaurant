@@ -26,7 +26,7 @@ function renderMenu() {
   const list = MENU.filter(m => (state.cat === 'Semua' || m.cat === state.cat) && (m.name + m.desc).toLowerCase().includes(q));
   const cart = Cart.get();
   $('menuGrid').innerHTML = list.length ? list.map((m, i) => `
-    <article class="food-card" style="--i:${i}">
+    <article class="food-card ${Stock.isOut(m.id) ? 'is-out' : ''}" style="--i:${i}">
       ${m.best ? `<span class="tag">${icon('flame')} Best seller</span>` : ''}
       <div class="food-art" style="background:${m.bg}">${photo(m)}</div>
       <div class="food-body">
@@ -40,7 +40,7 @@ function renderMenu() {
       </div>
     </article>`).join('') : `<div class="empty">${icon('search')}<p style="margin-top:8px">Menu "${state.q}" belum ada. Coba kata lain.</p></div>`;
 }
-const ctrl = (m, n) => n
+const ctrl = (m, n) => Stock.isOut(m.id) ? `<span class="soldout">Habis</span>` : n
   ? `<span class="qty"><button data-dec="${m.id}" aria-label="Kurangi ${m.name}">${icon('minus')}</button><span>${n}</span><button data-inc="${m.id}" aria-label="Tambah ${m.name}">${icon('plus')}</button></span>`
   : `<button class="add-btn" data-inc="${m.id}" aria-label="Tambah ${m.name} ke keranjang">${icon('plus')}</button>`;
 function syncCtrls() {
@@ -86,6 +86,8 @@ document.addEventListener('click', e => {
   if (dec) changeQty(dec.dataset.dec, -1, dec);
 });
 document.addEventListener('cart:change', () => { renderCart(); syncCtrls(); });
+document.addEventListener('stock:change', () => { renderMenu(); renderCart(); });
+document.addEventListener('orders:change', paintTrack);
 
 /* --- Promo --- */
 function applyPromo() {
@@ -107,7 +109,10 @@ const closeCart = () => { $('cartPanel').classList.remove('open'); renderCart();
 const STEP_TITLES = ['Cek pesanan', 'Data pemesan', 'Pembayaran', 'Pesanan diterima'];
 let lastStep = 0;
 
-function openModal() { state.step = 0; lastStep = 0; $('overlay').classList.add('open'); $('overlay').setAttribute('aria-hidden', 'false'); closeCart(); renderStep(); setTimeout(() => $('nextBtn').focus(), 300); }
+function openModal() {
+  const out = Cart.items().filter(i => Stock.isOut(i.id));
+  if (out.length) { toast(`${out.map(i => i.name).join(', ')} sedang habis, hapus dulu dari keranjang`); return; }
+  state.step = 0; lastStep = 0; $('overlay').classList.add('open'); $('overlay').setAttribute('aria-hidden', 'false'); closeCart(); renderStep(); setTimeout(() => $('nextBtn').focus(), 300); }
 function closeModal() {
   $('overlay').classList.remove('open'); $('overlay').setAttribute('aria-hidden', 'true'); clearInterval(state.payTimer);
   if (state.step === 3) { state.step = 0; state.pay = null; state.bank = null; state.promo = null; $('promoCode').value = ''; $('promoMsg').textContent = ''; }
@@ -187,19 +192,18 @@ function renderStep() {
     const g = OUTLETS.find(x => x.id === state.order.outlet);
     body.innerHTML = `<div class="${dir} success">
       <svg class="check-circle" viewBox="0 0 110 110" aria-hidden="true"><circle cx="55" cy="55" r="50" fill="var(--mint)" stroke="var(--ok)" stroke-width="5"/><path d="M33 57l15 15 30-32" fill="none" stroke="var(--ok)" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      <h3 style="font-size:1.6rem">Terima kasih, ${state.order.name.split(' ')[0]}!</h3>
+      <h3 style="font-size:1.6rem">Terima kasih, ${esc(state.order.name.split(' ')[0])}!</h3>
       <p style="color:var(--muted)">Pembayaran ${state.pay === 'qris' ? 'QRIS' : 'transfer ' + BANKS.find(b => b.id === state.bank).name} berhasil. Pesananmu sedang disiapkan di ${g.name}.</p>
       <div class="order-id">${id}</div>
       <div class="track" id="track">
-        <div class="track-step on"><i>${icon('check')}</i>Dibayar</div>
-        <div class="track-step"><i>${icon('chef')}</i>Dimasak</div>
-        <div class="track-step"><i>${icon(state.order.mode === 'antar' ? 'bike' : 'store')}</i>${state.order.mode === 'antar' ? 'Diantar' : 'Siap diambil'}</div>
+        <div class="track-step" data-st="baru"><i>${icon('check')}</i>Dibayar</div>
+        <div class="track-step" data-st="dimasak"><i>${icon('chef')}</i>Dimasak</div>
+        <div class="track-step" data-st="siap"><i>${icon(state.order.mode === 'antar' ? 'bike' : 'store')}</i>${state.order.mode === 'antar' ? 'Diantar' : 'Siap diambil'}</div>
+        <div class="track-step" data-st="selesai"><i>${icon('sparkle')}</i>Selesai</div>
       </div>
-      <p class="demo-note">Status pelacakan di atas hanya simulasi.</p></div>`;
+      <p class="demo-note" id="trackNote" aria-live="polite">Status diperbarui langsung oleh dapur dari halaman admin.</p></div>`;
     $('nextBtn').innerHTML = `Kembali ke beranda`;
-    const steps = document.querySelectorAll('#track .track-step');
-    setTimeout(() => steps[1]?.classList.add('on'), 1600);
-    setTimeout(() => steps[2]?.classList.add('on'), 3400);
+    paintTrack();
     confetti();
   }
 }
@@ -288,7 +292,7 @@ function next() {
   if (s === 2) {
     const btn = $('nextBtn');
     btn.disabled = true; btn.innerHTML = 'Mengecek pembayaran…';
-    setTimeout(() => { Cart.clear(); state.step = 3; renderStep(); }, 1400);
+    setTimeout(() => { saveOrder(); Cart.clear(); state.step = 3; renderStep(); }, 1400);
     return;
   }
   if (s === 3) { location.href = 'index.html'; return; }
@@ -296,6 +300,28 @@ function next() {
   $('modalBody').scrollTop = 0;
 }
 function back() { if (state.step === 1) saveForm(); state.step = Math.max(0, state.step - 1); renderStep(); }
+
+/* --- Simpan pesanan untuk admin --- */
+function saveOrder() {
+  const t = totals(), o = state.order;
+  Orders.add({
+    id: state.orderId, at: Date.now(), status: 'baru', log: [{ status: 'baru', at: Date.now() }],
+    items: Cart.items().map(i => ({ id: i.id, name: i.name, price: i.price, qty: i.qty })),
+    sub: t.sub, disc: t.disc, tax: t.tax, ship: t.ship, total: t.total, promo: state.promo?.code || null,
+    name: o.name, phone: o.phone, mode: o.mode, addr: o.mode === 'antar' ? o.addr : '', note: o.note, outlet: o.outlet,
+    pay: state.pay, bank: state.pay === 'transfer' ? state.bank : null
+  });
+}
+function paintTrack() {
+  const track = $('track'); if (!track || !state.orderId) return;
+  const o = Orders.get(state.orderId); if (!o) return;
+  const idx = STATUS_FLOW.indexOf(o.status);
+  track.querySelectorAll('[data-st]').forEach((el, i) => el.classList.toggle('on', o.status !== 'batal' && i <= idx));
+  const note = $('trackNote');
+  if (o.status === 'batal') note.innerHTML = '<b style="color:var(--danger)">Pesanan dibatalkan oleh gerai. Dana akan dikembalikan.</b>';
+  else if (o.status === 'selesai') note.textContent = 'Pesanan selesai. Selamat menikmati!';
+  else note.textContent = `Status sekarang: ${o.status === 'siap' ? (o.mode === 'antar' ? 'Sedang diantar' : 'Siap diambil') : STATUS[o.status].label}. Diperbarui langsung oleh dapur.`;
+}
 
 function confetti() {
   if (REDUCED) return;

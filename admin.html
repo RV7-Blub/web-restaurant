@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Admin · Dapur Senja</title>
+  <meta name="robots" content="noindex">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="admin.css">
+</head>
+<body class="admin">
+  <!-- PIN -->
+  <div class="gate" id="gate">
+    <form class="gate-card" id="gateForm" autocomplete="off">
+      <span class="logo-mark" data-icon="chef"></span>
+      <h1>Admin Dapur Senja</h1>
+      <p>Masukkan PIN untuk membuka dashboard.</p>
+      <div class="field" id="ffPin">
+        <label for="pin">PIN</label>
+        <input id="pin" type="password" inputmode="numeric" maxlength="6" placeholder="••••" aria-describedby="pinHint">
+        <div class="hint" id="pinHint">PIN demo: 1234</div>
+        <div class="err">PIN salah, coba lagi.</div>
+      </div>
+      <button class="btn btn-primary btn-block" type="submit">Masuk</button>
+      <a href="index.html" class="gate-back">← Kembali ke website</a>
+    </form>
+  </div>
+
+  <div class="admin-shell" id="shell" hidden>
+    <aside class="side">
+      <a href="index.html" class="logo" aria-label="Dapur Senja, ke website"><span class="logo-mark" data-icon="chef"></span> <span>Dapur Senja<small>Admin</small></span></a>
+      <nav class="side-nav" aria-label="Menu admin">
+        <button class="side-link active" data-view="ringkasan"><span data-icon="sparkle"></span><span>Ringkasan</span></button>
+        <button class="side-link" data-view="pesanan"><span data-icon="bag"></span><span>Pesanan</span><b class="count-badge" id="activeBadge" hidden>0</b></button>
+        <button class="side-link" data-view="menu"><span data-icon="store"></span><span>Menu &amp; stok</span></button>
+      </nav>
+      <div class="side-foot">
+        <a href="pesan.html" target="_blank" rel="noopener" class="side-link"><span data-icon="cart"></span><span>Buka halaman pesan</span></a>
+        <button class="side-link" id="logout"><span data-icon="x"></span><span>Keluar</span></button>
+      </div>
+    </aside>
+
+    <main class="admin-main">
+      <header class="admin-top">
+        <div>
+          <h1 id="viewTitle">Ringkasan</h1>
+          <p id="today"></p>
+        </div>
+        <div class="filters" role="group" aria-label="Filter">
+          <label class="sel"><span>Periode</span>
+            <select id="fRange"><option value="1">Hari ini</option><option value="7" selected>7 hari</option></select>
+          </label>
+          <label class="sel"><span>Gerai</span>
+            <select id="fOutlet"><option value="0">Semua gerai</option></select>
+          </label>
+        </div>
+      </header>
+
+      <div class="demo-bar" id="demoBar" hidden>
+        <span data-icon="sparkle"></span>
+        <span>Dashboard ini berisi <b>data contoh</b> (simulasi) supaya grafiknya terisi. Pesanan asli dari halaman pesan tetap tercatat.</span>
+        <button class="btn btn-ghost" id="clearDemo">Hapus data contoh</button>
+      </div>
+
+      <!-- RINGKASAN -->
+      <section class="view" data-view="ringkasan">
+        <div class="kpis" id="kpis"></div>
+        <div class="panel-grid">
+          <div class="panel span-2">
+            <div class="panel-head">
+              <div><h2>Pendapatan per hari</h2><p class="sub" id="revSub"></p></div>
+              <button class="link-btn" id="toggleTable" aria-pressed="false">Lihat tabel</button>
+            </div>
+            <div class="chart" id="revChart"></div>
+            <div class="chart-table" id="revTable" hidden></div>
+          </div>
+          <div class="panel">
+            <div class="panel-head"><div><h2>Menu terlaris</h2><p class="sub">Porsi terjual</p></div></div>
+            <div id="topMenu"></div>
+          </div>
+          <div class="panel">
+            <div class="panel-head"><div><h2>Metode pembayaran</h2><p class="sub">Jumlah transaksi</p></div></div>
+            <div id="payChart"></div>
+          </div>
+          <div class="panel span-2">
+            <div class="panel-head"><div><h2>Pesanan terbaru</h2></div><button class="link-btn" data-goto="pesanan">Kelola pesanan →</button></div>
+            <div id="recent"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- PESANAN -->
+      <section class="view" data-view="pesanan" hidden>
+        <div class="kanban" id="kanban"></div>
+        <details class="cancelled" id="cancelled"></details>
+      </section>
+
+      <!-- MENU -->
+      <section class="view" data-view="menu" hidden>
+        <div class="panel">
+          <div class="panel-head"><div><h2>Menu &amp; stok</h2><p class="sub">Tandai menu yang habis, pelanggan langsung tidak bisa memesannya.</p></div></div>
+          <div class="menu-table" id="menuTable"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Detail pesanan -->
+  <div class="overlay" id="drawerOverlay" aria-hidden="true">
+    <aside class="drawer" role="dialog" aria-modal="true" aria-labelledby="dTitle">
+      <div class="modal-head"><h3 id="dTitle">Detail pesanan</h3><button class="close-btn" id="dClose" aria-label="Tutup"><span data-icon="x"></span></button></div>
+      <div class="drawer-body" id="dBody"></div>
+    </aside>
+  </div>
+
+  <div class="chart-tip" id="tip" role="status" hidden></div>
+
+  <script src="photos.js"></script>
+  <script src="shared.js"></script>
+  <script src="admin.js"></script>
+</body>
+</html>

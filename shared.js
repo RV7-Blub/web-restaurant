@@ -128,7 +128,7 @@ const pad = n => String(n).padStart(2, '0');
 const Cart = {
   key: 'dapursenja_cart',
   get() { try { return JSON.parse(localStorage.getItem(this.key)) || {}; } catch { return {}; } },
-  set(c) { localStorage.setItem(this.key, JSON.stringify(c)); document.dispatchEvent(new CustomEvent('cart:change')); },
+  set(c) { localStorage.setItem(this.key, JSON.stringify(c)); notifyTabs(this.key); document.dispatchEvent(new CustomEvent('cart:change')); },
   add(id, n = 1) { const c = this.get(); c[id] = (c[id] || 0) + n; if (c[id] <= 0) delete c[id]; this.set(c); },
   remove(id) { const c = this.get(); delete c[id]; this.set(c); },
   clear() { this.set({}); },
@@ -239,3 +239,48 @@ document.addEventListener('DOMContentLoaded', () => {
     return `<li>${m.name}: <a href="${p.page}" target="_blank" rel="noopener">"${p.title}"</a> oleh ${p.artist}, ${p.license}</li>`;
   }).join('')}</ul>`;
 });
+
+/* ===== Pesanan & stok (dipakai halaman pesan dan admin) ===== */
+const STATUS = {
+  baru: { label: 'Baru', icon: 'bag' },
+  dimasak: { label: 'Dimasak', icon: 'chef' },
+  siap: { label: 'Siap / diantar', icon: 'bike' },
+  selesai: { label: 'Selesai', icon: 'check' },
+  batal: { label: 'Dibatalkan', icon: 'x' }
+};
+const STATUS_FLOW = ['baru', 'dimasak', 'siap', 'selesai'];
+
+const Orders = {
+  key: 'dapursenja_orders',
+  all() { try { return JSON.parse(localStorage.getItem(this.key)) || []; } catch { return []; } },
+  save(list) { localStorage.setItem(this.key, JSON.stringify(list)); notifyTabs(this.key); document.dispatchEvent(new CustomEvent('orders:change')); },
+  add(o) { const l = this.all(); l.unshift(o); this.save(l); },
+  get(id) { return this.all().find(o => o.id === id); },
+  update(id, patch) { const l = this.all(); const o = l.find(x => x.id === id); if (o) { Object.assign(o, patch); this.save(l); } return o; },
+  setStatus(id, status) { const o = this.get(id); if (!o) return; const log = [...(o.log || []), { status, at: Date.now() }]; return this.update(id, { status, log }); }
+};
+
+const Stock = {
+  key: 'dapursenja_soldout',
+  get() { try { return JSON.parse(localStorage.getItem(this.key)) || {}; } catch { return {}; } },
+  isOut(id) { return !!this.get()[id]; },
+  toggle(id) { const s = this.get(); s[id] ? delete s[id] : s[id] = true; localStorage.setItem(this.key, JSON.stringify(s)); notifyTabs(this.key); document.dispatchEvent(new CustomEvent('stock:change')); }
+};
+
+/* Perubahan dari tab lain (admin <-> pelanggan).
+   Pakai event storage + BroadcastChannel + cek berkala, karena tidak semua browser mengirim event storage. */
+const SYNC = { [Orders.key]: 'orders:change', [Stock.key]: 'stock:change', [Cart.key]: 'cart:change' };
+const lastRaw = {};
+Object.keys(SYNC).forEach(k => lastRaw[k] = localStorage.getItem(k));
+const bc = 'BroadcastChannel' in window ? new BroadcastChannel('dapursenja') : null;
+function syncCheck(key) {
+  const raw = localStorage.getItem(key);
+  if (raw === lastRaw[key]) return;
+  lastRaw[key] = raw;
+  document.dispatchEvent(new CustomEvent(SYNC[key]));
+}
+function notifyTabs(key) { lastRaw[key] = localStorage.getItem(key); bc?.postMessage(key); }
+addEventListener('storage', e => e.key in SYNC && syncCheck(e.key));
+bc?.addEventListener('message', e => e.data in SYNC && syncCheck(e.data));
+setInterval(() => Object.keys(SYNC).forEach(syncCheck), 2500);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

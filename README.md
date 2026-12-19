@@ -16,6 +16,16 @@ Website e-commerce restoran bertema pastel dan kuning ringan, dibuat dengan HTML
 - Pembayaran: **QRIS** atau **transfer bank** (virtual account)
 - Halaman sukses dengan simulasi status pesanan
 
+**Admin (`admin.html`)**
+- Masuk dengan PIN demo `1234` (hanya untuk demo, bukan pengamanan sungguhan)
+- Ringkasan: pendapatan, jumlah pesanan, rata-rata, pesanan aktif, grafik pendapatan per hari/jam, menu terlaris, metode pembayaran
+- Papan pesanan (Baru → Dimasak → Siap/diantar → Selesai), detail pesanan, dan pembatalan
+- Menu & stok: tandai menu habis, pelanggan langsung tidak bisa memesannya
+- Tersambung langsung dengan halaman pesan: pesanan baru muncul dengan notifikasi, dan status yang diubah admin langsung terlihat oleh pelanggan
+- Berisi data contoh (simulasi) supaya grafik terisi, bisa dihapus dari dashboard
+
+Semua data disimpan di `localStorage` browser, jadi admin dan pelanggan harus dibuka di browser yang sama.
+
 **Animasi:** reveal saat scroll, judul per kata, menu "terbang" ke keranjang, transisi langkah checkout, confetti, dan lainnya. Semua animasi otomatis mati kalau `prefers-reduced-motion` aktif.
 
 > Ini website demo. Restoran, gerai, kode QR, dan nomor VA semuanya fiktif, jadi tidak ada transaksi sungguhan.
@@ -34,7 +44,8 @@ Lalu buka `http://localhost:5220`.
 |---|---|
 | `index.html`, `home.js` | Halaman beranda |
 | `pesan.html`, `pesan.js` | Menu, keranjang, checkout |
-| `shared.js` | Data menu, gerai, event, keranjang, ikon |
+| `admin.html`, `admin.js`, `admin.css` | Dashboard admin |
+| `shared.js` | Data menu, gerai, event, keranjang, pesanan, stok, ikon |
 | `photos.js` | Daftar foto beserta kredit dan lisensinya |
 | `style.css` | Tema warna, animasi, responsive |
 | `img/` | Foto menu |

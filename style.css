@@ -484,3 +484,8 @@ footer { padding: 48px 0 36px; color: var(--muted); font-size: .9rem; }
 .credits ul { margin: 8px 0 0 18px; display: grid; gap: 4px; }
 .credits a { text-decoration: underline; }
 .rank { color: #fff; text-shadow: 0 2px 10px rgba(58,46,29,.45); }
+
+/* ===== Menu habis ===== */
+.soldout { display: inline-flex; align-items: center; height: 40px; padding: 0 14px; border-radius: 12px; background: #f3ece0; color: var(--muted); font-weight: 700; font-size: .85rem; }
+.food-card.is-out .food-art img { filter: grayscale(.85); opacity: .7; }
+.food-card.is-out:hover { transform: none; box-shadow: none; }
